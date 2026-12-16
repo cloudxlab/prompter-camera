@@ -66,15 +66,27 @@ How it works:
 
 - Android over USB: `adb reverse tcp:8123 tcp:8123`, run `npm start`, then open http://localhost:8123 in Chrome on the phone. Localhost counts as secure, so the camera works. Debug from `chrome://inspect`.
 - iPhone: use https://promptercamera.com, or an https tunnel. Debug from Safari's Develop menu on the Mac.
+- A push to `main` is live in about a minute. Reload the phone while online to get it.
+
+## Writing tests
+
+- The `__t()` helper exists only on pages loaded through the test's route. After a reload the service worker serves the page and `__t()` is gone, so read the state from the page instead.
+- `test/talk.wav` begins with silence. For a test that needs sound straight away, start a browser without the file; its fake microphone beeps.
+- Controllers and microphones are simulated by replacing `navigator.getGamepads`, `enumerateDevices` and `getUserMedia` in `addInitScript`.
+
+## Confirmed on a real phone
+
+Reported by the owner on 2026-12-16. The phone model, the connection used and the remote's mode were not recorded, so don't assume both iPhone and Android are covered.
+
+- An Ulanzi Bluetooth remote works
+- A DJI microphone works
 
 ## Not yet verified
 
-Only desktop Chromium has been tested, with a fake camera and a synthetic voice. Still to confirm on real phones, then move out of this list:
+The automated tests use desktop Chromium with a fake camera and a synthetic voice. Still to confirm on real phones, then move to the list above:
 
 - Vosk loads and keeps up on iPhone (memory) and on older Android phones
 - H.264 MP4 output: the test browser has no H.264 encoder and records VP9
 - Portrait recordings are the right way up, and the sound is in sync
-- Long takes (10 minutes or more), and 4K
-- Bluetooth remotes: camera shutters usually send volume keys, which browsers may never receive
-- External microphones (a DJI mic by USB receiver and by Bluetooth): what label they get, and whether changing to one works on iPhone and Android
-- Game controllers: tested only with a simulated one. Check that a real one is detected, and that Chrome on Android stops acting on its buttons
+- Long takes (10 minutes or more), and 4K. `cur.parts` keeps every chunk until the take ends, so watch memory
+- Remotes and microphones on the other phone system, and other models. Camera shutters usually send volume keys, which browsers may never receive
