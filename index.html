@@ -98,7 +98,7 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <h3>What you can say</h3>
 <dl><dt>record, cut</dt><dd>Start and end a take</dd><dt>play, pause, start over</dt><dd>Scroll, stop, go to the top</dd><dt>faster, slower, speed one forty</dt><dd>Change words per minute</dd><dt>bigger, smaller, size forty</dt><dd>Change the text size</dd><dt>go back, go forward, next section, section two</dt><dd>Move through the script</dd></dl></section>
 <section id="pRemote" hidden><h2>Remote or keypad</h2><p>Pair the remote with this phone over Bluetooth. Press Assign beside an action, then press the button you want. Hold it down for a separate hold action.</p><div id="last" role="status">Press a button to test it</div>
-<div class="btns" id="presets"><button data-p="pad">Number pad</button><button data-p="click">Presentation clicker</button><button data-p="keys">Keyboard</button><button data-p="none">Clear all</button></div><div id="keys"></div></section>
+<div class="btns" id="presets"><button data-p="pad">Number pad</button><button data-p="click">Presentation clicker</button><button data-p="game">Game controller</button><button data-p="keys">Keyboard</button><button data-p="none">Clear all</button></div><div id="keys"></div></section>
 <section id="pSetup" hidden><h2>Setup</h2>
 <label>Typeface<select id="font"></select></label><label>Text colour<select id="col"></select></label>
 <label>Speed <output id="ospeed"></output><input type="range" id="speed" min="40" max="320" step="5"></label>
@@ -125,7 +125,8 @@ const REP=['faster','slower','bigger','smaller','back','fwd'];
 const PRE={
 keys:{Space:'toggle',ArrowUp:'faster',ArrowDown:'slower',ArrowLeft:'back',ArrowRight:'fwd',Equal:'bigger',Minus:'smaller',PageUp:'prev',PageDown:'next',Home:'top',KeyT:'fontnext',KeyR:'rec',KeyC:'cam'},
 pad:{NumpadEnter:'toggle',Numpad5:'toggle',NumpadAdd:'faster',NumpadSubtract:'slower',Numpad8:'bigger',Numpad2:'smaller',Numpad4:'back',Numpad6:'fwd',Numpad7:'prev',Numpad9:'next',Numpad0:'top',NumpadMultiply:'fontnext',NumpadDivide:'cam',NumpadDecimal:'rec'},
-click:{PageDown:'toggle',PageUp:'back','hold:PageDown':'next','hold:PageUp':'top',F5:'rec',KeyB:'rec',Period:'rec'},none:{}};
+click:{PageDown:'toggle',PageUp:'back','hold:PageDown':'next','hold:PageUp':'top',F5:'rec',KeyB:'rec',Period:'rec'},
+game:{Game0:'toggle',Game1:'rec',Game2:'smaller',Game3:'bigger',Game4:'prev',Game5:'next',Game8:'cam',Game9:'top',Game12:'faster',Game13:'slower',Game14:'back',Game15:'fwd',Axis0L:'back',Axis0H:'fwd',Axis1L:'faster',Axis1H:'slower'},none:{}};
 const SAMPLE=`# Welcome
 Hello, and thank you for joining me. This is a sample script, so you can try a take before you paste in your own words.
 [look at the lens, smile]
@@ -251,8 +252,8 @@ $('del').onclick=()=>{const id=S.cur,o={...docs[id]},was=o.title||'Untitled';doc
 
 /* remote buttons */
 let learning=null,down={},hitT;
-const NAMES={Space:'Space',Equal:'+ =',Minus:'−',Period:'.',Comma:',',NumpadAdd:'Pad +',NumpadSubtract:'Pad −',NumpadMultiply:'Pad ×',NumpadDivide:'Pad ÷',NumpadDecimal:'Pad .',NumpadEnter:'Pad Enter',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PageUp:'Page Up',PageDown:'Page Down',MediaPlayPause:'Play/Pause',AudioVolumeUp:'Volume up',AudioVolumeDown:'Volume down',MediaTrackNext:'Next track',MediaTrackPrevious:'Previous track'};
-const nice=id=>{const h=id.startsWith('hold:');if(h)id=id.slice(5);const p=id.split('+');let k=p.pop();k=NAMES[k]||k.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Pad ');return(h?'Hold ':'')+[...p,k].join(' + ')};
+const NAMES={Space:'Space',Equal:'+ =',Minus:'−',Period:'.',Comma:',',NumpadAdd:'Pad +',NumpadSubtract:'Pad −',NumpadMultiply:'Pad ×',NumpadDivide:'Pad ÷',NumpadDecimal:'Pad .',NumpadEnter:'Pad Enter',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PageUp:'Page Up',PageDown:'Page Down',MediaPlayPause:'Play/Pause',AudioVolumeUp:'Volume up',AudioVolumeDown:'Volume down',MediaTrackNext:'Next track',MediaTrackPrevious:'Previous track',Axis0L:'Stick ←',Axis0H:'Stick →',Axis1L:'Stick ↑',Axis1H:'Stick ↓',Axis2L:'Stick 2 ←',Axis2H:'Stick 2 →',Axis3L:'Stick 2 ↑',Axis3H:'Stick 2 ↓'};
+const nice=id=>{const h=id.startsWith('hold:');if(h)id=id.slice(5);const p=id.split('+');let k=p.pop();k=NAMES[k]||k.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Pad ').replace(/^Game(\d+)$/,(_,n)=>'Game '+(+n+1));return(h?'Hold ':'')+[...p,k].join(' + ')};
 const kid=e=>{const k=e.code&&e.code!=='Unidentified'?e.code:e.key;if(!k||k==='Unidentified'||/^(Control|Shift|Alt|Meta|OS)/.test(k))return'';return(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.metaKey?'Cmd+':'')+(e.shiftKey?'Shift+':'')+k};
 function drawKeys(){$('keys').innerHTML=Object.entries(ACT).map(([a,n])=>'<div class="k'+(learning===a?' learn':'')+'" data-k="'+a+'"><span>'+(learning===a?'Press a button for “'+n+'”':n)+'</span>'+Object.keys(S.keys).filter(k=>S.keys[k]===a).map(k=>'<button class="b" data-rm="'+esc(k)+'" aria-label="Remove '+esc(nice(k))+'">'+esc(nice(k))+' ×</button>').join('')+'<button data-learn="'+a+'">'+(learning===a?'Cancel':'Assign')+'</button></div>').join('')}
 function learn(a){if(learning===a)return;learning=a;drawKeys()}
@@ -265,10 +266,16 @@ function fire(id){const a=S.keys[id];
  if(!$('panel').hidden){if(tab==='Remote'){$('last').textContent=nice(id)+(a?': '+ACT[a]:' isn’t assigned yet');for(const r of $('keys').children)r.classList.toggle('hit',r.dataset.k===a);$('keys').querySelector('.hit')?.scrollIntoView({block:'nearest'});clearTimeout(hitT);hitT=setTimeout(()=>$('keys').querySelector('.hit')?.classList.remove('hit'),1500)}
   return}
  if(a)act[a]?.()}
+// c names the physical button, so its release finds the press. Keys and game controllers share these two.
+function press(id,c){if(down[c])return;
+ if(learning)down[c]={id,learn:true,t:setTimeout(()=>{delete down[c];if(learning)bind('hold:'+id)},600)};
+ else if(S.keys['hold:'+id]){const d=down[c]={id,t:setTimeout(()=>{d.held=true;fire('hold:'+id)},600)}}
+ else fire(id)}
+function release(c){const d=down[c];if(!d)return;clearTimeout(d.t);delete down[c];if(d.learn){if(learning)bind(d.id)}else if(!d.held)fire(d.id)}
 addEventListener('keydown',e=>{
  const id=kid(e);if(!id)return;
  const el=e.target,form=el.closest?.('input[type=text],textarea,select'),inP=!$('panel').hidden;
- if(learning){e.preventDefault();e.stopPropagation();if(e.repeat||down[e.code||e.key])return;down[e.code||e.key]={id,learn:true,t:setTimeout(()=>{delete down[e.code||e.key];if(learning)bind('hold:'+id)},600)};return}
+ if(learning){e.preventDefault();e.stopPropagation();if(!e.repeat)press(id,e.code||e.key);return}
  if(form)return;
  if(inP&&tab!=='Remote'){if(e.key==='Escape')panel(false);return}
  if(inP&&/^(Tab|Shift\+Tab)$/.test(id)&&!S.keys[id])return;
@@ -277,12 +284,25 @@ addEventListener('keydown',e=>{
  if(inP&&!on&&!h&&/^(Enter|Space|Escape)$/.test(id)){if(id==='Escape')panel(false);return}
  if(!(inP&&el.closest('button')&&/^(Enter|Space)$/.test(id)))e.preventDefault();
  const c=e.code||e.key;
- if(h){if(e.repeat||down[c])return;down[c]={id,t:setTimeout(()=>{down[c].held=true;fire('hold:'+id)},600)};return}
+ if(h){if(!e.repeat)press(id,c);return}
  if(e.repeat&&!REP.includes(on))return;
  fire(id)},true);
 addEventListener('keyup',e=>{const c=e.code||e.key,d=down[c];if(!d){if(!$('panel').hidden)return;if(S.keys[kid(e)])e.preventDefault();return}
- clearTimeout(d.t);delete down[c];e.preventDefault();if(d.learn){if(learning)bind(d.id)}else if(!d.held)fire(d.id)},true);
+ e.preventDefault();release(c)},true);
 addEventListener('blur',()=>{for(const k in down){clearTimeout(down[k].t)}down={}});
+// Game controllers have no key events, so their buttons are read on every frame. On Android, reading them should also stop Chrome using the buttons itself (not yet confirmed on a phone).
+let padOn=false,padDown={},centred={};
+const pads=()=>{try{return[...navigator.getGamepads()].filter(g=>g?.connected)}catch{return[]}};
+function readPads(){const l=pads(),nowOn={};
+ for(const g of l){g.buttons.forEach((b,i)=>{if(b.pressed||b.value>.5)nowOn[g.index+':Game'+i]='Game'+i});
+  // Some controllers report a trigger as a stick resting at one end, so a stick counts only once it has been seen in the middle.
+  g.axes.slice(0,4).forEach((v,i)=>{const k=g.index+':'+i;if(Math.abs(v)<.3)centred[k]=true;else if(centred[k]&&Math.abs(v)>.6){const id='Axis'+i+(v<0?'L':'H');nowOn[g.index+':'+id]=id}})}
+ const t=now();
+ for(const c in padDown)if(!nowOn[c]){delete padDown[c];release(c)}
+ for(const c in nowOn){const id=nowOn[c];if(!padDown[c]){padDown[c]=t+500;press(id,c)}
+  else if(t>padDown[c]&&!learning&&!down[c]&&$('panel').hidden&&REP.includes(S.keys[id])&&!S.keys['hold:'+id]){padDown[c]=t+120;fire(id)}}
+ if(l.length)requestAnimationFrame(readPads);else{padOn=false;centred={}}}
+addEventListener('gamepadconnected',()=>{if(padOn)return;padOn=true;toast('Game controller connected');readPads()});
 
 
 /* voice: commands */

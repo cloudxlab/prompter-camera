@@ -39,6 +39,7 @@ How it works:
 - **Recogniser vocabulary.** `asr.grammar()` limits Vosk to the current script plus the commands. It is rebuilt when the script, call word or mode changes. A word missing from the model's dictionary can't be heard, so call words come from the tested list in `WAKE`.
 - **Following.** `hear()` receives partial and final text. `align()` scores the last few heard words against a window around `pos` (40 back, 70 ahead). Going further away needs a stronger match, and going back needs the strongest, so ad-libs don't move the script.
 - **Commands.** The call word is needed while scrolling or recording; between takes a bare command works. `CMD` is matched in order, so a longer phrase must come before a shorter one that it starts with ("start over" before "start").
+- **Remote buttons.** Keys arrive as events. Game controllers have none, so `readPads()` reads them on every frame while one is connected. Both go through `press()` and `release()`, which handle assigning, tap and hold. Saved ids are key codes, `Game0` (shown as "Game 1") and `Axis0L`/`Axis0H` for sticks.
 - **Pace modes.** `steady` (set speed), `speak` (set speed, stops in silence, any language), `words` (the default; follows the words, English only). Until the voice files are ready, `words` scrolls at the set speed.
 - **Takes.** MediaRecorder emits a chunk each second, and each is written to IndexedDB (`promptercam`: stores `takes` and `chunks`) as it arrives, so a killed page loses about a second. If storage fails, chunks stay in memory and the user is told to save at once.
 - **Page hidden.** Phones cut the camera when the page is hidden, so the take is ended and saved.
@@ -72,3 +73,4 @@ Only desktop Chromium has been tested, with a fake camera and a synthetic voice.
 - Portrait recordings are the right way up, and the sound is in sync
 - Long takes (10 minutes or more), and 4K
 - Bluetooth remotes: camera shutters usually send volume keys, which browsers may never receive
+- Game controllers: tested only with a simulated one. Check that a real one is detected, and that Chrome on Android stops acting on its buttons

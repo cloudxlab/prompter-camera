@@ -64,6 +64,36 @@ try {
   await oldCtx.close();
   ok('remote: one play or pause key');
 
+  // remote: a game controller, with a stand-in for the browser's list of controllers
+  const padCtx = await browser.newContext({viewport: {width: 360, height: 740}}), gp = await padCtx.newPage();
+  gp.on('pageerror', e => errors.push(e.message));
+  await gp.addInitScript(() => {
+    const pad = window.__pad = {index: 0, connected: true, mapping: '', axes: [0, 0, -1, 0], buttons: Array.from({length: 17}, () => ({pressed: false, value: 0}))};
+    navigator.getGamepads = () => [null, pad];
+  });
+  await gp.goto(URL_);
+  await gp.evaluate(() => dispatchEvent(new Event('gamepadconnected')));
+  const button = async (i, ms = 80) => { await gp.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await gp.waitForTimeout(ms); await gp.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await gp.waitForTimeout(80); };
+  const axis = async (i, v) => { await gp.evaluate(([i, v]) => { __pad.axes[i] = v; }, [i, v]); await gp.waitForTimeout(80); };
+  const text = s => gp.innerText(s), num = async s => +(await text(s));
+  await gp.click('[data-o=Remote]');
+  await button(6); assert.match(await text('#last'), /^Game 7 isn’t assigned yet/);
+  await gp.click('[data-p=game]');
+  await gp.click('[data-learn=fontnext]'); await button(6);
+  await gp.click('[data-learn=smaller]'); await button(6, 750);
+  assert.match(await text('#last'), /^Hold Game 7 is now Smaller text/);
+  await axis(1, -1); assert.match(await text('#last'), /^Stick ↑: Faster/); await axis(1, 0);
+  await gp.screenshot({path: at('out/remote-game.png')});
+  await gp.click('#shut');
+  const size = await num('#vf');
+  await button(3); assert.equal(await num('#vf'), size + 2, 'one press is one step');
+  await button(6, 750); assert.equal(await num('#vf'), size, 'hold action');
+  await button(3, 1000); assert.ok(await num('#vf') > size + 4, 'holding repeats');
+  await button(0); assert.equal(await gp.getAttribute('#play', 'aria-label'), 'Stop scrolling');
+  await button(0); assert.equal(await gp.getAttribute('#play', 'aria-label'), 'Scroll without recording');
+  await padCtx.close();
+  ok('remote: game controller');
+
   // voice files, then a take controlled by voice
   await page.click('[data-o=Pace]');
   assert.equal(await page.isChecked('input[value=words]'), true, 'Follow my words is the default'); await page.check('#cmd');

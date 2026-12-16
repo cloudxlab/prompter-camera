@@ -4,7 +4,7 @@ A teleprompter that records. Your script floats over the phone's camera, close t
 
 - Follows your voice through the script, or scrolls at a set speed
 - Voice commands: "record", "faster", "prompter, pause", "prompter, cut"
-- Any button on a Bluetooth keypad or clicker can be assigned to an action
+- Any button a Bluetooth keypad, clicker or game controller sends to the browser can be assigned to an action
 - Videos, scripts and speech recognition stay on the phone
 
 ## Use it
