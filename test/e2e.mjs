@@ -102,8 +102,8 @@ try {
   await mp.addInitScript(() => {
     localStorage.setItem('promptercam', JSON.stringify({S: {mode: 'steady', cd: 0}, docs: {}}));
     const md = navigator.mediaDevices, real = md.enumerateDevices.bind(md), gum = md.getUserMedia.bind(md);
-    window.__plugged = false; window.__asked = [];
-    md.enumerateDevices = async () => (await real()).filter(d => __plugged || !d.label.includes('Input 2')).map(d => ({kind: d.kind, deviceId: d.deviceId, label: d.label.includes('Input 2') ? 'DJI MIC MINI' : d.label}));
+    window.__plugged = false; window.__name = 'DJI MIC MINI'; window.__asked = [];
+    md.enumerateDevices = async () => (await real()).filter(d => __plugged || !d.label.includes('Input 2')).map(d => ({kind: d.kind, deviceId: d.deviceId, label: d.label.includes('Input 2') ? __name : d.label}));
     md.getUserMedia = async c => {
       __asked.push(c.audio?.deviceId?.exact || ''); const s = await gum(c); window.__lastMic = s.getAudioTracks()[0];
       if (!window.__gains) return s;
@@ -128,6 +128,16 @@ try {
   await mp.waitForFunction(() => /Input 1/.test(document.getElementById('minfo').textContent));
   await mp.selectOption('#mic', {label: 'Automatic'});
   await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
+  // a chosen microphone that comes back under another name is still used, and one that is missing is reported
+  const said = t => mp.waitForFunction(t => document.getElementById('toast').textContent.includes(t), t);
+  await mp.selectOption('#mic', {label: 'DJI MIC MINI'}); await mp.waitForTimeout(800);
+  await mp.evaluate(() => { __name = 'USB audio'; __plug(true); });
+  await said('“DJI MIC MINI” isn’t connected. Using “USB audio” instead'); assert.match(await using(), /Input 2/);
+  await mp.evaluate(() => __plug(false));
+  await said('Using the phone’s microphone instead'); assert.doesNotMatch(await using(), /Input 2/);
+  await mp.evaluate(() => { __name = 'DJI MIC MINI'; __plug(true); });
+  await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
+  await mp.selectOption('#mic', {label: 'Automatic'}); await mp.waitForTimeout(800);
   await mp.evaluate(() => __plug(false));
   await mp.waitForFunction(() => !/Input 2/.test(document.getElementById('minfo').textContent));
   await mp.evaluate(() => __plug(true));

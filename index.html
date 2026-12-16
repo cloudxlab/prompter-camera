@@ -429,7 +429,7 @@ function micSoon(){clearTimeout(micT);micT=setTimeout(()=>recOn()||cdT||opening|
 function watchMic(){const t=stream?.getAudioTracks()[0];if(t)t.onended=()=>{if(recOn()||cdT){cut();toast('The microphone was disconnected. The take was stopped and saved.')}micSoon()}}
 async function pickMic(){if(!stream||picking||opening||recOn()||cdT)return;picking=true;
  try{const l=await mics(),old=stream.getAudioTracks()[0],using=old?.getSettings().deviceId,dead=!old||old.readyState==='ended';
-  const want=S.mic?l.find(d=>d.label===S.mic):l.find(d=>EXTMIC.test(d.label));
+  const chosen=S.mic&&l.find(d=>d.label===S.mic),want=chosen||l.find(d=>EXTMIC.test(d.label)); // the same microphone can come back under another name
   const fresh=known&&l.find(d=>!known.includes(d.label));known=l.map(d=>d.label);
   // Automatic with nothing plugged in goes back to the phone's own choice after an external one is removed or deselected.
   const back=!want&&!!micId;
@@ -440,6 +440,7 @@ async function pickMic(){if(!stream||picking||opening||recOn()||cdT)return;picki
    if(stream!==cam||!cam.getVideoTracks().some(t=>t.readyState==='live'))a.getTracks().forEach(t=>t.stop());
    else{stream=new MediaStream([...cam.getVideoTracks(),...a.getAudioTracks()]);watchMic();await snd.reset();await snd.wire(stream);asr.sync();if(want&&micId)toast('Microphone: '+want.label)}}
   else if(fresh&&!S.mic)toast('New microphone: '+fresh.label+'. To use it, choose it in Setup.');
+  if(S.mic&&!chosen)toast('“'+S.mic+'” isn’t connected. Using '+(want?'“'+want.label+'”':'the phone’s microphone')+' instead. You can choose another in Setup.');
   const o=known.filter((x,i)=>known.indexOf(x)===i);if(S.mic&&!o.includes(S.mic))o.push(S.mic);
   $('mic').innerHTML='<option value="">Automatic</option>'+o.map(x=>'<option value="'+esc(x)+'">'+esc(x)+(known.includes(x)?'':' (not connected)')+'</option>').join('');$('mic').value=S.mic;
   $('minfo').textContent='Now using: '+(stream.getAudioTracks()[0]?.label||'the phone’s microphone')+'. To test it, press Done, speak, and watch the level bar beside the timer.'}
