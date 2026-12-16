@@ -120,7 +120,9 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <label>Quality<select id="res"><option value="720">720p, smallest files</option><option value="1080">1080p</option><option value="2160">4K, if the phone allows it</option></select></label>
 <label class="c"><input type="checkbox" id="fill"><span>Fill the screen with the preview<small>Crops what you see, not what is recorded</small></span></label>
 <label class="c"><input type="checkbox" id="clean"><span>Reduce background noise<small>Turn off for music or an external microphone</small></span></label>
-<p id="vinfo"></p></section>
+<p id="vinfo"></p>
+<h3>Microphone</h3>
+<label>Use<select id="mic"><option value="">Automatic</option></select></label><p id="minfo" role="status">Start the camera to see the microphones on this phone.</p></section>
 </aside>
 <script>
 {
@@ -144,7 +146,7 @@ If the words run ahead of you, slow them down. If you are waiting for them, spee
 That is all there is to it. Stop recording, open your takes, and save the one you like best.`;
 
 const WAKE=['prompter','camera','director','computer','robot','jarvis'];
-let S={speed:130,size:30,lh:1.3,width:100,at:14,boxh:46,shade_:50,cd:3,font:'clear',col:'white',mode:'words',follow:true,cmd:false,sens:5,wake:'prompter',showHeard:true,facing:'user',res:'1080',fill:false,clean:true,cur:'sample',keys:{...PRE.keys,...PRE.pad}};
+let S={speed:130,size:30,lh:1.3,width:100,at:14,boxh:46,shade_:50,cd:3,font:'clear',col:'white',mode:'words',follow:true,cmd:false,sens:5,wake:'prompter',showHeard:true,facing:'user',res:'1080',fill:false,clean:true,mic:'',cur:'sample',keys:{...PRE.keys,...PRE.pad}};
 let docs={sample:{title:'Sample script',text:SAMPLE}};
 try{const j=JSON.parse(localStorage.getItem('promptercam')||'null');if(j){S={...S,...j.S};docs={...docs,...j.docs}}}catch{}
 for(const k in S.keys)if(S.keys[k]==='play'||S.keys[k]==='pause')S.keys[k]='toggle'; // older versions had separate play and pause buttons
@@ -377,15 +379,17 @@ function align(h){for(let cut=0;cut<2;cut++){const q=h.slice(0,h.length-cut).sli
 
 
 /* sound: one microphone stream feeds the level, the pace and the recogniser */
-const snd={ctx:null,src:null,node:null,talk:false,floor:.004,last:0,
- async wire(st){if(!st.getAudioTracks().length)return;
+const snd={ctx:null,src:null,node:null,talk:false,floor:.004,last:0,sound:0,warned:false,
+ // A new microphone can run at another sample rate, so it gets a new context.
+ async reset(){asr.kill();this.src?.disconnect();const c=this.ctx;this.ctx=this.src=this.node=null;try{await c?.close()}catch{}},
+ async wire(st){if(!st.getAudioTracks().length)return;this.sound=now();this.warned=false;
   if(!this.ctx){this.ctx=new(window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
-   if(c.audioWorklet){const u=URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}process(i){const c=i[0][0];if(c){this.b.set(c,this.n);this.n+=c.length;if(this.n>=4096){this.port.postMessage(this.b.slice());this.n=0}}return true}})`],{type:'text/javascript'}));
+   if(c.audioWorklet){const u=URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}process(i){const a=i[0],c=a[0];if(c){for(let k=0;k<c.length;k++){let s=0;for(const x of a)s+=x[k];this.b[this.n+k]=s/a.length}this.n+=c.length;if(this.n>=4096){this.port.postMessage(this.b.slice());this.n=0}}return true}})`],{type:'text/javascript'}));
     try{await c.audioWorklet.addModule(u);this.node=new AudioWorkletNode(c,'tap');this.node.port.onmessage=e=>this.chunk(e.data)}catch{}}
    if(!this.node){this.node=c.createScriptProcessor(4096,1,1);this.node.onaudioprocess=e=>this.chunk(new Float32Array(e.inputBuffer.getChannelData(0)))}
    const z=c.createGain();z.gain.value=0;this.node.connect(z);z.connect(c.destination)}
   this.src?.disconnect();this.src=this.ctx.createMediaStreamSource(new MediaStream(st.getAudioTracks()));this.src.connect(this.node);this.ctx.resume?.()},
- chunk(b){let s=0;for(let i=0;i<b.length;i+=2)s+=b[i]*b[i];const r=Math.sqrt(s/(b.length/2)),t=now();
+ chunk(b){let s=0;for(let i=0;i<b.length;i+=2)s+=b[i]*b[i];const r=Math.sqrt(s/(b.length/2)),t=now();if(r>1e-5)this.sound=t;
   this.floor+=(r-this.floor)*(r<this.floor?.2:.004);const gate=Math.max(this.floor*(4.2-S.sens*.35),.012-S.sens*.0011);
   if(r>gate)this.last=t;this.talk=t-this.last<650;$('lev').firstChild.style.transform='scaleX('+clamp((20*Math.log10(r+1e-5)+60)/55,0,1)+')';
   asr.feed(b,this.ctx.sampleRate)}};
@@ -416,16 +420,47 @@ $('getv').onclick=()=>asr.load().then(()=>asr.build());
 /* camera */
 let stream=null,opening=false;
 const CAMERR={NotAllowedError:'The camera or microphone is blocked. Allow both for this site in your browser settings, then try again.',NotFoundError:'No camera or microphone was found.',NotReadableError:'Another app is using the camera or microphone. Close it and try again.'};
+/* The microphone in use. S.mic is the chosen label, because iPhones change the ids; empty means automatic, which prefers a plugged-in one. */
+let micId='',picking=false,micT,known=null;
+const micOpts=id=>({echoCancellation:false,noiseSuppression:S.clean,autoGainControl:S.clean,...(id?{deviceId:id}:{})});
+const EXTMIC=/\b(dji|usb|wireless|lavalier|external)\b/i;
+async function mics(){try{return(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.label&&!/^(default|communications)$/.test(d.deviceId))}catch{return[]}}
+function micSoon(){clearTimeout(micT);micT=setTimeout(()=>recOn()||cdT||opening||picking?micSoon():pickMic(),600)}
+function watchMic(){const t=stream?.getAudioTracks()[0];if(t)t.onended=()=>{if(recOn()||cdT){cut();toast('The microphone was disconnected. The take was stopped and saved.')}micSoon()}}
+async function pickMic(){if(!stream||picking||opening||recOn()||cdT)return;picking=true;
+ try{const l=await mics(),old=stream.getAudioTracks()[0],using=old?.getSettings().deviceId,dead=!old||old.readyState==='ended';
+  const want=S.mic?l.find(d=>d.label===S.mic):l.find(d=>EXTMIC.test(d.label));
+  const fresh=known&&l.find(d=>!known.includes(d.label));known=l.map(d=>d.label);
+  // Automatic with nothing plugged in goes back to the phone's own choice after an external one is removed or deselected.
+  const back=!want&&!!micId;
+  if(dead||back||want&&want.deviceId!==using){
+   const cam=stream;old&&(old.onended=null,old.stop());let a;
+   try{a=await navigator.mediaDevices.getUserMedia({audio:micOpts(want&&{exact:want.deviceId})});micId=want?want.deviceId:''}
+   catch{micId='';a=await navigator.mediaDevices.getUserMedia({audio:micOpts()});if(want)toast('“'+want.label+'” didn’t start. Reconnect it, then choose it again in Setup.')}
+   if(stream!==cam||!cam.getVideoTracks().some(t=>t.readyState==='live'))a.getTracks().forEach(t=>t.stop());
+   else{stream=new MediaStream([...cam.getVideoTracks(),...a.getAudioTracks()]);watchMic();await snd.reset();await snd.wire(stream);asr.sync();if(want&&micId)toast('Microphone: '+want.label)}}
+  else if(fresh&&!S.mic)toast('New microphone: '+fresh.label+'. To use it, choose it in Setup.');
+  const o=known.filter((x,i)=>known.indexOf(x)===i);if(S.mic&&!o.includes(S.mic))o.push(S.mic);
+  $('mic').innerHTML='<option value="">Automatic</option>'+o.map(x=>'<option value="'+esc(x)+'">'+esc(x)+(known.includes(x)?'':' (not connected)')+'</option>').join('');$('mic').value=S.mic;
+  $('minfo').textContent='Now using: '+(stream.getAudioTracks()[0]?.label||'the phone’s microphone')+'. To test it, press Done, speak, and watch the level bar beside the timer.'}
+ catch{toast('The microphone didn’t start. Reconnect it, then start the camera again.');$('gate').hidden=false;$('rec').disabled=true;stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null}
+ picking=false}
+$('mic').onchange=e=>{set('mic',e.target.value);pickMic()};
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(stream)micSoon()});
+// Calls and plugging things in can pause the sound, and some microphones connect but send nothing.
+setInterval(()=>{if(!stream||picking||opening||document.hidden)return;if(snd.ctx&&snd.ctx.state!=='running')snd.ctx.resume?.().catch(()=>{});
+ if(!snd.warned&&now()-snd.sound>5000){snd.warned=true;toast('No sound from the microphone. Check that it is on and not muted, or choose another in Setup.')}},1000);
+document.addEventListener('click',()=>{if(snd.ctx&&snd.ctx.state!=='running')snd.ctx.resume?.().catch(()=>{})});
 async function openCam(){if(opening||recOn())return;opening=true;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('gmsg').textContent=isSecureContext?'This browser can’t record video. Use Chrome on Android or Safari on iPhone.':'The camera only works when this page is opened from an https address.';opening=false;return}
  stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});const h=+S.res;
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.facing,width:{ideal:h*16/9},height:{ideal:h},frameRate:{ideal:30}},audio:{echoCancellation:false,noiseSuppression:S.clean,autoGainControl:S.clean}});
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.facing,width:{ideal:h*16/9},height:{ideal:h},frameRate:{ideal:30}},audio:micOpts(micId&&{ideal:micId})});
   $('cam').srcObject=stream;$('cam').play().catch(()=>{});$('gate').hidden=true;$('rec').disabled=$('flipcam').disabled=false;
-  for(const t of stream.getTracks())t.onended=()=>{if(recOn())cut();$('gmsg').textContent='The camera was taken by another app or a call. Any take in progress was saved.';$('gate').hidden=false;$('rec').disabled=true;stream=null};
+  watchMic();for(const t of stream.getVideoTracks())t.onended=()=>{if(recOn())cut();$('gmsg').textContent='The camera was taken by another app or a call. Any take in progress was saved.';$('gate').hidden=false;$('rec').disabled=true;stream=null};
   const v=stream.getVideoTracks()[0].getSettings();$('vinfo').textContent='Camera is giving '+(v.width||'?')+' × '+(v.height||'?')+' at '+Math.round(v.frameRate||30)+' frames a second.';
   await snd.wire(stream);awake();asr.sync()}
  catch(e){stream=null;$('gmsg').textContent=CAMERR[e.name]||'The camera didn’t start. Try again.';$('gate').hidden=false;$('rec').disabled=true}
- opening=false;look()}
+ opening=false;look();if(stream)pickMic()}
 $('open').onclick=()=>openCam();
 function flipCam(){if(recOn()){toast('Switch cameras between takes');return}set('facing',S.facing==='user'?'environment':'user');openCam()}
 $('flipcam').onclick=flipCam;

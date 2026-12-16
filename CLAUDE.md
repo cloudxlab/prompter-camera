@@ -36,6 +36,7 @@ State:
 How it works:
 
 - **One microphone stream.** `openCam()` gets camera and microphone together. `snd` feeds the same audio to the level meter, the speech detector and Vosk, while MediaRecorder records it. Don't use the browser's `SpeechRecognition`: on phones it competes with the recording for the microphone. That is why Vosk is here.
+- **Choosing the microphone.** `pickMic()` runs after the camera starts and when devices change, never during a take. `S.mic` holds the chosen label (ids change on iPhones); empty is automatic, which prefers a label matching `EXTMIC`. Changing microphone replaces `stream` and the `AudioContext`.
 - **Recogniser vocabulary.** `asr.grammar()` limits Vosk to the current script plus the commands. It is rebuilt when the script, call word or mode changes. A word missing from the model's dictionary can't be heard, so call words come from the tested list in `WAKE`.
 - **Following.** `hear()` receives partial and final text. `align()` scores the last few heard words against a window around `pos` (40 back, 70 ahead). Going further away needs a stronger match, and going back needs the strongest, so ad-libs don't move the script.
 - **Commands.** The call word is needed while scrolling or recording; between takes a bare command works. `CMD` is matched in order, so a longer phrase must come before a shorter one that it starts with ("start over" before "start").
@@ -75,4 +76,5 @@ Only desktop Chromium has been tested, with a fake camera and a synthetic voice.
 - Portrait recordings are the right way up, and the sound is in sync
 - Long takes (10 minutes or more), and 4K
 - Bluetooth remotes: camera shutters usually send volume keys, which browsers may never receive
+- External microphones (a DJI mic by USB receiver and by Bluetooth): what label they get, and whether changing to one works on iPhone and Android
 - Game controllers: tested only with a simulated one. Check that a real one is detected, and that Chrome on Android stops acting on its buttons

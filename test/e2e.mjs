@@ -94,6 +94,70 @@ try {
   await padCtx.close();
   ok('remote: game controller');
 
+  // microphone: one plugged in later is picked up, a manual choice sticks, and unplugging falls back
+  // (its own browser, because the recorded voice starts with silence; this one beeps)
+  const beep = await chromium.launch({headless: !process.env.HEADED, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
+  const micCtx = await beep.newContext({viewport: {width: 390, height: 844}, permissions: ['camera', 'microphone']}), mp = await micCtx.newPage();
+  mp.on('pageerror', e => errors.push(e.message));
+  await mp.addInitScript(() => {
+    localStorage.setItem('promptercam', JSON.stringify({S: {mode: 'steady', cd: 0}, docs: {}}));
+    const md = navigator.mediaDevices, real = md.enumerateDevices.bind(md), gum = md.getUserMedia.bind(md);
+    window.__plugged = false; window.__asked = [];
+    md.enumerateDevices = async () => (await real()).filter(d => __plugged || !d.label.includes('Input 2')).map(d => ({kind: d.kind, deviceId: d.deviceId, label: d.label.includes('Input 2') ? 'DJI MIC MINI' : d.label}));
+    md.getUserMedia = async c => {
+      __asked.push(c.audio?.deviceId?.exact || ''); const s = await gum(c); window.__lastMic = s.getAudioTracks()[0];
+      if (!window.__gains) return s;
+      // a stereo microphone with a set level on each side
+      const x = new AudioContext(), m = x.createChannelMerger(2), d = x.createMediaStreamDestination(), t = s.getAudioTracks()[0]; d.channelCount = 2;
+      __gains.forEach((v, i) => { const o = x.createOscillator(), g = x.createGain(); g.gain.value = v; o.connect(g); g.connect(m, 0, i); o.start(); });
+      m.connect(d); t.stop(); return new MediaStream([...s.getVideoTracks(), ...d.stream.getAudioTracks()]);
+    };
+    window.__plug = on => { __plugged = on; md.dispatchEvent(new Event('devicechange')); };
+  });
+  await mp.goto(URL_);
+  await mp.click('#open');
+  await mp.waitForFunction(() => document.getElementById('minfo').textContent.startsWith('Now using'));
+  const using = () => mp.innerText('#minfo');
+  await mp.click('[data-o=Setup]');
+  assert.doesNotMatch(await using(), /Input 2/);
+  await mp.evaluate(() => __plug(true));
+  await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
+  assert.ok(await mp.evaluate(() => !!__asked.at(-1)), 'asked for the new microphone by id');
+  await mp.locator('#minfo').scrollIntoViewIfNeeded(); await mp.screenshot({path: at('out/microphone.png')});
+  await mp.selectOption('#mic', {label: 'Fake Audio Input 1'});
+  await mp.waitForFunction(() => /Input 1/.test(document.getElementById('minfo').textContent));
+  await mp.selectOption('#mic', {label: 'Automatic'});
+  await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
+  await mp.evaluate(() => __plug(false));
+  await mp.waitForFunction(() => !/Input 2/.test(document.getElementById('minfo').textContent));
+  await mp.evaluate(() => __plug(true));
+  await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
+  await mp.click('#shut'); await mp.click('#rec'); await mp.waitForTimeout(2500); await mp.click('#rec');
+  await mp.waitForSelector('body:not(.rec)'); await mp.waitForTimeout(500);
+  await mp.click('[data-o=Takes]'); await mp.click('.t');
+  const heard = await mp.evaluate(async () => {
+    const v = document.getElementById('pv'), c = new AudioContext(), a = c.createAnalyser(), b = new Float32Array(2048); let max = 0;
+    const m = c.createMediaElementSource(v); m.connect(a); a.connect(c.destination); await c.resume(); await v.play();
+    for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 25)); a.getFloatTimeDomainData(b); for (const x of b) max = Math.max(max, Math.abs(x)); }
+    return max;
+  });
+  assert.ok(heard > .01, `a take after changing microphone has sound: ${heard}`);
+
+  const level = () => mp.evaluate(() => +(/[\d.]+/.exec(document.querySelector('#lev b').style.transform) || [0])[0]);
+  await mp.click('[data-o=Setup]');
+  await mp.evaluate(() => { __gains = [0, .5]; }); await mp.selectOption('#mic', {label: 'Fake Audio Input 1'}); await mp.waitForTimeout(1500);
+  assert.ok(await level() > .3, `right channel is heard: ${await level()}`);
+  await mp.evaluate(() => { __gains = [0, 0]; }); await mp.selectOption('#mic', {label: 'DJI MIC MINI'});
+  await mp.waitForFunction(() => document.getElementById('toast').textContent.startsWith('No sound from the microphone'), null, {timeout: 10000});
+  await mp.evaluate(() => { __gains = null; }); await mp.selectOption('#mic', {label: 'Fake Audio Input 1'}); await mp.waitForTimeout(1200);
+  await mp.click('#shut'); await mp.click('#rec'); await mp.waitForTimeout(1500);
+  await mp.evaluate(() => { __lastMic.dispatchEvent(new Event('ended')); });
+  await mp.waitForSelector('body:not(.rec)');
+  await mp.waitForTimeout(1500); await mp.click('[data-o=Takes]');
+  await mp.waitForFunction(() => document.querySelectorAll('.t').length === 2 && !document.getElementById('takes').textContent.includes('recovered'), null, {timeout: 5000}); // saved when the microphone went away
+  await beep.close();
+  ok('microphone: plugged in, chosen, unplugged, one-sided, silent');
+
   // voice files, then a take controlled by voice
   await page.click('[data-o=Pace]');
   assert.equal(await page.isChecked('input[value=words]'), true, 'Follow my words is the default'); await page.check('#cmd');
