@@ -78,7 +78,7 @@ How it works:
 
 Reported by the owner on 2026-12-16, on a Pixel 10 (Android). Nothing has been confirmed on an iPhone.
 
-- Ulanzi RT02 Bluetooth remote. Not recorded: whether it arrives as keys or as a game controller
+- Ulanzi RT02 Bluetooth remote. It is a game controller (its buttons show as "Game 1", "Game 3"), so it depends on `readPads()`. Before that existed, its buttons set off Chrome's own controls instead of reaching the app
 - DJI Mic Mini. Not recorded: whether by USB receiver or Bluetooth
 
 ## Not yet verified

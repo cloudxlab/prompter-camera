@@ -300,7 +300,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const c=e.code||e.key,d=down[c];if(!d){if(!$('panel').hidden)return;if(S.keys[kid(e)])e.preventDefault();return}
  e.preventDefault();release(c)},true);
 addEventListener('blur',()=>{for(const k in down){clearTimeout(down[k].t)}down={}});
-// Game controllers have no key events, so their buttons are read on every frame. On Android, reading them should also stop Chrome using the buttons itself (not yet confirmed on a phone).
+// Game controllers have no key events, so their buttons are read on every frame. On Android, reading them also keeps Chrome from using the buttons itself (seen with an Ulanzi RT02 on a Pixel 10).
 let padOn=false,padDown={},centred={};
 const pads=()=>{try{return[...navigator.getGamepads()].filter(g=>g?.connected)}catch{return[]}};
 function readPads(){const l=pads(),nowOn={};
