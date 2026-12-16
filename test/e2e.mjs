@@ -106,10 +106,11 @@ try {
     md.enumerateDevices = async () => (await real()).filter(d => __plugged || !d.label.includes('Input 2')).map(d => ({kind: d.kind, deviceId: d.deviceId, label: d.label.includes('Input 2') ? __name : d.label}));
     md.getUserMedia = async c => {
       __asked.push(c.audio?.deviceId?.exact || ''); const s = await gum(c); window.__lastMic = s.getAudioTracks()[0];
-      if (!window.__gains) return s;
+      const gains = window.__idsSilent ? (c.audio?.deviceId?.exact ? [0, 0] : null) : window.__gains;
+      if (!gains) return s;
       // a stereo microphone with a set level on each side
       const x = new AudioContext(), m = x.createChannelMerger(2), d = x.createMediaStreamDestination(), t = s.getAudioTracks()[0]; d.channelCount = 2;
-      __gains.forEach((v, i) => { const o = x.createOscillator(), g = x.createGain(); g.gain.value = v; o.connect(g); g.connect(m, 0, i); o.start(); });
+      gains.forEach((v, i) => { const o = x.createOscillator(), g = x.createGain(); g.gain.value = v; o.connect(g); g.connect(m, 0, i); o.start(); });
       m.connect(d); t.stop(); return new MediaStream([...s.getVideoTracks(), ...d.stream.getAudioTracks()]);
     };
     window.__plug = on => { __plugged = on; md.dispatchEvent(new Event('devicechange')); };
@@ -165,8 +166,19 @@ try {
   await mp.waitForSelector('body:not(.rec)');
   await mp.waitForTimeout(1500); await mp.click('[data-o=Takes]');
   await mp.waitForFunction(() => document.querySelectorAll('.t').length === 2 && !document.getElementById('takes').textContent.includes('recovered'), null, {timeout: 5000}); // saved when the microphone went away
+  // the microphone test finds the one way that has sound: here, only when the phone chooses
+  await mp.click('[data-o=Setup]');
+  await mp.evaluate(() => { __idsSilent = true; });
+  await mp.click('#mtest');
+  await mp.waitForSelector('#mres button:not([disabled])', {timeout: 60000});
+  const rows = await mp.locator('#mres .k').allInnerTexts();
+  assert.ok(/Phone’s choice/.test(rows[0]) && /on: working/.test(rows[0]), rows[0]);
+  assert.ok(rows.slice(1).every(r => /on: no sound/.test(r) && /off: no sound/.test(r)), rows.join());
+  await mp.locator('#mres').scrollIntoViewIfNeeded(); await mp.screenshot({path: at('out/microphone-test.png')});
+  await mp.click('#mres button'); await mp.waitForTimeout(2500);
+  assert.equal(await mp.inputValue('#mic'), '*'); let top = 0; for (let i = 0; i < 40; i++) { top = Math.max(top, await level()); await mp.waitForTimeout(80); } assert.ok(top > .3, `sound after choosing: ${top}`);
   await beep.close();
-  ok('microphone: plugged in, chosen, unplugged, one-sided, silent');
+  ok('microphone: plugged in, chosen, unplugged, one-sided, silent, tested');
 
   // voice files, then a take controlled by voice
   await page.click('[data-o=Pace]');

@@ -122,7 +122,8 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <label class="c"><input type="checkbox" id="clean"><span>Reduce background noise<small>Turn off for music or an external microphone</small></span></label>
 <p id="vinfo"></p>
 <h3>Microphone</h3>
-<label>Use<select id="mic"><option value="">Automatic</option></select></label><p id="minfo" role="status">Start the camera to see the microphones on this phone.</p></section>
+<label>Use<select id="mic"><option value="">Automatic</option></select></label><p id="minfo" role="status">Start the camera to see the microphones on this phone.</p>
+<div class="btns"><button id="mtest">Test all microphones</button></div><div id="mres" role="status"></div></section>
 </aside>
 <script>
 {
@@ -420,7 +421,7 @@ $('getv').onclick=()=>asr.load().then(()=>asr.build());
 /* camera */
 let stream=null,opening=false;
 const CAMERR={NotAllowedError:'The camera or microphone is blocked. Allow both for this site in your browser settings, then try again.',NotFoundError:'No camera or microphone was found.',NotReadableError:'Another app is using the camera or microphone. Close it and try again.'};
-/* The microphone in use. S.mic is the chosen label, because iPhones change the ids; empty means automatic, which prefers a plugged-in one. */
+/* The microphone in use. S.mic is the chosen label, because iPhones change the ids; empty means automatic, which prefers a plugged-in one; '*' leaves the choice to the phone. */
 let micId='',picking=false,micT,known=null;
 const micOpts=id=>({echoCancellation:false,noiseSuppression:S.clean,autoGainControl:S.clean,...(id?{deviceId:id}:{})});
 const EXTMIC=/\b(dji|usb|wireless|lavalier|external)\b/i;
@@ -429,7 +430,7 @@ function micSoon(){clearTimeout(micT);micT=setTimeout(()=>recOn()||cdT||opening|
 function watchMic(){const t=stream?.getAudioTracks()[0];if(t)t.onended=()=>{if(recOn()||cdT){cut();toast('The microphone was disconnected. The take was stopped and saved.')}micSoon()}}
 async function pickMic(){if(!stream||picking||opening||recOn()||cdT)return;picking=true;
  try{const l=await mics(),old=stream.getAudioTracks()[0],using=old?.getSettings().deviceId,dead=!old||old.readyState==='ended';
-  const chosen=S.mic&&l.find(d=>d.label===S.mic),want=chosen||l.find(d=>EXTMIC.test(d.label)); // the same microphone can come back under another name
+  const chosen=S.mic&&l.find(d=>d.label===S.mic),want=S.mic==='*'?null:chosen||l.find(d=>EXTMIC.test(d.label)); // the same microphone can come back under another name
   const fresh=known&&l.find(d=>!known.includes(d.label));known=l.map(d=>d.label);
   // Automatic with nothing plugged in goes back to the phone's own choice after an external one is removed or deselected.
   const back=!want&&!!micId;
@@ -440,12 +441,28 @@ async function pickMic(){if(!stream||picking||opening||recOn()||cdT)return;picki
    if(stream!==cam||!cam.getVideoTracks().some(t=>t.readyState==='live'))a.getTracks().forEach(t=>t.stop());
    else{stream=new MediaStream([...cam.getVideoTracks(),...a.getAudioTracks()]);watchMic();await snd.reset();await snd.wire(stream);asr.sync();if(want&&micId)toast('Microphone: '+want.label)}}
   else if(fresh&&!S.mic)toast('New microphone: '+fresh.label+'. To use it, choose it in Setup.');
-  if(S.mic&&!chosen)toast('“'+S.mic+'” isn’t connected. Using '+(want?'“'+want.label+'”':'the phone’s microphone')+' instead. You can choose another in Setup.');
-  const o=known.filter((x,i)=>known.indexOf(x)===i);if(S.mic&&!o.includes(S.mic))o.push(S.mic);
-  $('mic').innerHTML='<option value="">Automatic</option>'+o.map(x=>'<option value="'+esc(x)+'">'+esc(x)+(known.includes(x)?'':' (not connected)')+'</option>').join('');$('mic').value=S.mic;
+  if(S.mic&&S.mic!=='*'&&!chosen)toast('“'+S.mic+'” isn’t connected. Using '+(want?'“'+want.label+'”':'the phone’s microphone')+' instead. You can choose another in Setup.');
+  const o=known.filter((x,i)=>known.indexOf(x)===i);if(S.mic&&S.mic!=='*'&&!o.includes(S.mic))o.push(S.mic);
+  $('mic').innerHTML='<option value="">Automatic</option><option value="*">Phone’s choice</option>'+o.map(x=>'<option value="'+esc(x)+'">'+esc(x)+(known.includes(x)?'':' (not connected)')+'</option>').join('');$('mic').value=S.mic;
   $('minfo').textContent='Now using: '+(stream.getAudioTracks()[0]?.label||'the phone’s microphone')+'. To test it, press Done, speak, and watch the level bar beside the timer.'}
  catch{toast('The microphone didn’t start. Reconnect it, then start the camera again.');$('gate').hidden=false;$('rec').disabled=true;stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null}
  picking=false}
+/* Tries every microphone with noise reduction on and off, because a phone can send sound one way and silence the other. */
+async function loud(id,clean){let a,c;
+ try{a=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:clean,autoGainControl:clean,...(id?{deviceId:{exact:id}}:{})}});
+  c=new(window.AudioContext||window.webkitAudioContext)();const n=c.createAnalyser(),b=new Float32Array(2048);c.createMediaStreamSource(a).connect(n);await c.resume();
+  let m=0;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,50));n.getFloatTimeDomainData(b);if(i>5)for(const x of b)m=Math.max(m,Math.abs(x))}
+  return{m,used:a.getAudioTracks()[0].label}}
+ catch(e){return{m:-1,err:e.name}}
+ finally{a?.getTracks().forEach(t=>t.stop());try{await c?.close()}catch{}}}
+const heardAs=r=>r.m<0?'didn’t start ('+r.err+')':r.m<1e-4?'no sound':r.m<.01?'very quiet':'working, level '+Math.round(r.m*100);
+let mtests=[];
+$('mtest').onclick=async()=>{if(!stream){toast('Start the camera first');return}if(recOn()||cdT||picking||opening){toast('Wait a moment, then try again');return}
+ picking=true;$('mtest').disabled=true;mtests=[];const cam=stream,t=stream.getAudioTracks()[0];if(t){t.onended=null;t.stop()}
+ const draw=now_=>{$('mres').innerHTML=mtests.map((r,i)=>'<div class="k"><span>'+esc(r.name)+'<br><small>Noise reduction on: '+esc(heardAs(r.on))+'<br>Noise reduction off: '+esc(heardAs(r.off))+(r.key==='*'&&r.on.used?'<br>The phone chose: '+esc(r.on.used):'')+'</small></span><button data-i="'+i+'"'+(now_?' disabled':'')+'>Use</button></div>').join('')+(now_?'<p>Keep talking. Testing '+esc(now_)+'…</p>':'<p>Press Use beside one that is working. If none is working, the phone isn’t passing the sound to this browser.</p>')};
+ try{for(const d of[{label:'Phone’s choice',deviceId:'',key:'*'},...await mics()]){draw(d.label);const on=await loud(d.deviceId,true),off=await loud(d.deviceId,false);mtests.push({name:d.label,key:d.key||d.label,on,off})}}
+ finally{draw('');picking=false;$('mtest').disabled=false;if(stream===cam)pickMic()}};
+$('mres').onclick=e=>{const r=mtests[e.target.dataset?.i];if(!r||picking||opening||recOn())return;S.clean=r.on.m>=.01||r.on.m>=r.off.m;micId='';set('mic',r.key);openCam();toast('Using '+r.name+', noise reduction '+(S.clean?'on':'off'))};
 $('mic').onchange=e=>{set('mic',e.target.value);pickMic()};
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(stream)micSoon()});
 // Calls and plugging things in can pause the sound, and some microphones connect but send nothing.
@@ -472,7 +489,7 @@ const span=id=>IDBKeyRange.bound([id,0],[id,1e9]);
 let mr=null,cur=null,mem={};const recOn=()=>!!mr;
 const MIME=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
 const usable=m=>{try{return MediaRecorder.isTypeSupported(m)}catch{return false}};
-function record(){if(recOn()||cdT)return cut();if(!stream){toast('Start the camera first');return}panel(false);pause();if(y>=H-1&&H)move(0);if(S.follow&&!asr.ready)toast(asr.msg());count(()=>begin(0))}
+function record(){if(recOn()||cdT)return cut();if(picking||opening){toast('The microphone is still starting. Try again in a moment.');return}if(!stream){toast('Start the camera first');return}panel(false);pause();if(y>=H-1&&H)move(0);if(S.follow&&!asr.ready)toast(asr.msg());count(()=>begin(0))}
 function begin(i){const list=MIME.filter(usable);const bps={720:5e6,1080:1e7,2160:35e6}[S.res];let r;
  for(;i<=list.length;i++){try{r=new MediaRecorder(stream,{...(list[i]?{mimeType:list[i]}:{}),videoBitsPerSecond:bps,audioBitsPerSecond:128000});break}catch{}}
  if(!r){toast('This browser couldn’t start recording');state();return}
