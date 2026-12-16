@@ -39,8 +39,13 @@ button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-o
 #rec{width:70px;height:70px;border-radius:50%;background:none;border:4px solid #fff;padding:5px;flex:none}#rec::before{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--tally);transition:.2s}
 .rec #rec::before{border-radius:8px;transform:scale(.55)}
 @media(max-width:385px){#main{gap:2px}#main>div{gap:2px}#main #rec{width:58px;height:58px}}
-#menu{position:relative;z-index:10;display:flex;gap:6px;max-width:560px;width:100%;margin:auto}#menu button{flex:1;padding:0 4px;font-size:16px}#menu [aria-pressed=true]{background:#fff;color:#000}.rec #menu{visibility:hidden}
+#menu{position:relative;z-index:10;display:flex;gap:6px;max-width:560px;width:100%;margin:auto}#menu button{flex:1;padding:0 4px;font-size:16px}#menu [aria-pressed=true]{background:#fff;color:#000}
 @media(orientation:landscape) and (max-height:520px){body{flex-direction:row}#deck{width:236px;align-content:center;padding-right:calc(12px + env(safe-area-inset-right));padding-block:6px}#main{flex-wrap:wrap;justify-content:center}#rec{order:-1;margin:0 30px;width:60px;height:60px}#menu{flex-wrap:wrap}#menu button{flex:1 1 30%}}
+/* While recording, the script fills the view and the deck shrinks to one row at the bottom (a narrow column in landscape). */
+.rec #stage{height:100%!important}.rec #grip,.rec #menu,.rec #clock{display:none}
+.rec #deck{position:relative;gap:0}.rec #stat{display:contents}.rec #lev{position:absolute;inset:0 0 auto;height:4px;border-radius:0}.rec #lev b{border-radius:0}
+.rec #flipcam{visibility:hidden}.rec #rt{position:absolute;right:max(10px,calc(50% - 280px));bottom:calc(32px + env(safe-area-inset-bottom));text-align:center}
+@media(orientation:landscape) and (max-height:520px){.rec #deck{width:calc(116px + env(safe-area-inset-right));align-content:end}.rec #main{flex-direction:column;flex-wrap:nowrap;gap:4px}.rec #rec{order:9;margin:0}.rec #flipcam{display:none}.rec #rt{position:static}}
 /* #menu stays where it is, on top of the panel, so the panel keeps its bottom edge clear. In landscape the panel sits beside the deck. */
 #panel{position:fixed;inset:0;background:var(--deck);z-index:9;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(62px + env(safe-area-inset-bottom))}#panel>*{width:100%;max-width:592px;margin-inline:auto}#panel #toast{bottom:calc(74px + env(safe-area-inset-bottom));width:max-content;max-width:92%;margin:0}
 @media(orientation:landscape) and (max-height:520px){#panel{right:236px;padding-bottom:0;padding-left:env(safe-area-inset-left)}#panel #toast{bottom:16px}}
@@ -169,7 +174,8 @@ function script(keep){
  if(document.activeElement!==$('title'))$('title').value=d.title;if(document.activeElement!==$('body'))$('body').value=d.text}
 function measure(toPos){
  const i=Math.min(pos,E.length-1),off=T.length&&T[i]!=null?(y-T[i])/LH:0,atTop=y<=0,atEnd=H>0&&y>=H;
- const st=$('stage').clientHeight;line=st*S.at/100;$('line').style.top=(line+S.size*S.lh/2-10)+'px';
+ line=$('view').clientHeight*S.boxh/100*S.at/100; // from the set height, so the line stays near the lens when recording makes the script taller
+ $('line').style.top=(line+S.size*S.lh/2-10)+'px';
  T=E.map(e=>e.offsetTop);for(const s of secs)s.y=s.el.offsetTop;
  H=Math.max(0,$('text').offsetHeight-S.size*S.lh*1.4);
  LH=S.size*S.lh;if(toPos)y=atTop||!T.length?0:atEnd?H:T[i]+off*LH;

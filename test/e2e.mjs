@@ -105,6 +105,11 @@ try {
   await until('recording', s => s.rec, 8000);
   const one = await until('first section followed', s => s.pos >= 50, 30000);
   await shot('following');
+  const recLayout = () => page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return {w: innerWidth, h: innerHeight, stage: r('stage'), view: r('view'), rec: r('rec'), deck: r('deck'), off: [...document.querySelectorAll('#deck button, #rt')].filter(b => b.offsetParent && (b = b.getBoundingClientRect(), b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)).map(b => b.id || b.textContent)}; });
+  const tall = await recLayout();
+  assert.equal(tall.stage.height, tall.view.height, 'the script fills the view while recording');
+  assert.ok(tall.h - tall.rec.bottom <= 16, 'record button is at the bottom');
+  assert.ok(tall.deck.height <= 100, `deck is ${tall.deck.height}px while recording`);
   await page.waitForTimeout(4500);
   assert.equal((await st()).pos, one.pos > 50 ? one.pos : 51, 'the off-script sentence moved the script');
   ok('voice follow: tracks the script, holds when off script');
@@ -132,7 +137,7 @@ try {
 
   for (const [w, h] of [[360, 740], [430, 932], [844, 390]]) {
     await page.setViewportSize({width: w, height: h});
-    await page.click('#shut');
+    if (await page.isVisible('#shut')) await page.click('#shut');
     const off = await page.evaluate(() => [...document.querySelectorAll('#deck button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(b => b.id || b.textContent));
     assert.deepEqual(off, [], `controls off screen at ${w}x${h}`);
     await shot(`${w}x${h}`);
@@ -149,6 +154,21 @@ try {
     }
   }
   ok('controls fit at 360, 430 and landscape, and the menu stays put');
+
+  // the same while recording, at each size
+  await page.click('#shut');
+  await page.click('#open'); await page.waitForTimeout(1000);
+  await page.click('#rec'); await page.waitForFunction(() => document.getElementById('rt').textContent === '0:01');
+  for (const [w, h] of [[360, 740], [430, 932], [844, 390], [667, 320]]) {
+    await page.setViewportSize({width: w, height: h}); await page.waitForTimeout(300);
+    const l = await recLayout();
+    assert.deepEqual(l.off, [], `controls off screen while recording at ${w}x${h}`);
+    assert.ok(l.h - l.rec.bottom <= 16, `record button is not at the bottom at ${w}x${h}`);
+    await shot(`${w}x${h}-recording`);
+  }
+  await page.click('#rec'); await page.waitForSelector('body:not(.rec)');
+  assert.ok(await page.isVisible('#menu'), 'the menu comes back after a take');
+  ok('recording layout: script fills the view, record button at the bottom');
   assert.deepEqual(errors, []);
   console.log('all passed. Screenshots in test/out');
 } finally { await browser.close(); server.close(); }

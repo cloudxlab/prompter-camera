@@ -43,6 +43,7 @@ How it works:
 - **Pace modes.** `steady` (set speed), `speak` (set speed, stops in silence, any language), `words` (the default; follows the words, English only). Until the voice files are ready, `words` scrolls at the set speed.
 - **Takes.** MediaRecorder emits a chunk each second, and each is written to IndexedDB (`promptercam`: stores `takes` and `chunks`) as it arrives, so a killed page loses about a second. If storage fails, chunks stay in memory and the user is told to save at once.
 - **Menu and panels.** `#menu` is the only set of panel buttons. It never moves: `panel()` opens above it in portrait and beside the deck in landscape.
+- **Recording layout.** The `rec` class on `body` (countdown included) makes the script fill the view, hides the menu and shrinks the deck. The reading line keeps its place, so eyes stay near the lens.
 - **Page hidden.** Phones cut the camera when the page is hidden, so the take is ended and saved.
 
 ## Rules
