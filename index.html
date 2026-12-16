@@ -39,11 +39,13 @@ button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-o
 #rec{width:70px;height:70px;border-radius:50%;background:none;border:4px solid #fff;padding:5px;flex:none}#rec::before{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--tally);transition:.2s}
 .rec #rec::before{border-radius:8px;transform:scale(.55)}
 @media(max-width:385px){#main{gap:2px}#main>div{gap:2px}#main #rec{width:58px;height:58px}}
-#menu{display:flex;gap:6px;max-width:560px;width:100%;margin:auto}#menu button{flex:1;padding:0 4px;font-size:16px}.rec #menu{visibility:hidden}
+#menu{position:relative;z-index:10;display:flex;gap:6px;max-width:560px;width:100%;margin:auto}#menu button{flex:1;padding:0 4px;font-size:16px}#menu [aria-pressed=true]{background:#fff;color:#000}.rec #menu{visibility:hidden}
 @media(orientation:landscape) and (max-height:520px){body{flex-direction:row}#deck{width:236px;align-content:center;padding-right:calc(12px + env(safe-area-inset-right));padding-block:6px}#main{flex-wrap:wrap;justify-content:center}#rec{order:-1;margin:0 30px;width:60px;height:60px}#menu{flex-wrap:wrap}#menu button{flex:1 1 30%}}
-#panel{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--deck);z-index:9;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-#tabs{display:flex;gap:2px;padding:8px}#tabs button{flex:1 1 auto;padding:0 6px;background:none;font-size:16px}#tabs button[aria-selected=true]{background:#fff;color:#000}
-#panel section{flex:1;overflow:auto;padding:8px 16px calc(32px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+/* #menu stays where it is, on top of the panel, so the panel keeps its bottom edge clear. In landscape the panel sits beside the deck. */
+#panel{position:fixed;inset:0;background:var(--deck);z-index:9;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(62px + env(safe-area-inset-bottom))}#panel>*{width:100%;max-width:592px;margin-inline:auto}#panel #toast{bottom:calc(74px + env(safe-area-inset-bottom));width:max-content;max-width:92%;margin:0}
+@media(orientation:landscape) and (max-height:520px){#panel{right:236px;padding-bottom:0;padding-left:env(safe-area-inset-left)}#panel #toast{bottom:16px}}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px}#panel #bar h2{margin:0}
+#panel section{flex:1;overflow:auto;padding:8px 16px 24px;-webkit-overflow-scrolling:touch}
 #panel h2{font-size:28px;line-height:1.05;margin:8px 0;font-weight:600}#panel h3{font-size:19px;margin:22px 0 6px;font-weight:600}#panel p{margin:0 0 12px;color:var(--dim);max-width:60ch}
 label{display:block;margin:0 0 14px}label output{float:right;font-weight:600}
 #panel input[type=text],select,textarea{width:100%;min-height:44px;background:#000;border:1px solid #625d6b;border-radius:8px;padding:8px 12px}
@@ -76,14 +78,14 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <div id="menu"><button data-o="Script">Script</button><button data-o="Takes">Takes</button><button data-o="Pace">Voice</button><button data-o="Remote">Remote</button><button data-o="Setup">Setup</button></div>
 </footer>
 <aside id="panel" hidden aria-label="Settings">
-<div id="tabs" role="tablist"><button role="tab" data-t="Script">Script</button><button role="tab" data-t="Takes">Takes</button><button role="tab" data-t="Pace">Voice</button><button role="tab" data-t="Remote">Remote</button><button role="tab" data-t="Setup">Setup</button><button id="shut">Done</button></div>
-<section id="pScript"><h2>Script</h2>
+<div id="bar"><h2 id="ptitle"></h2><button id="shut">Done</button></div>
+<section id="pScript">
 <label>Open<select id="pick"></select></label><label>Title<input type="text" id="title" maxlength="120"></label><label>Text<textarea id="body"></textarea></label>
 <div class="btns"><button id="neu">New script</button><button id="load">Open .txt file</button><button id="del">Delete</button><input type="file" id="file" accept=".txt,.md,text/plain" hidden></div>
 <p>Start a line with # to mark a section. Notes in [brackets] show dimmed and voice follow skips them. Scripts are kept in this browser, so keep a copy of anything important elsewhere.</p></section>
-<section id="pTakes" hidden><div id="list"><h2>Takes</h2><p id="room"></p><div id="takes"></div></div>
+<section id="pTakes" hidden><div id="list"><p id="room"></p><div id="takes"></div></div>
 <div id="one" hidden><button id="backT">All takes</button><h2 id="tname"></h2><video id="pv" controls playsinline></video><div class="btns"><button id="share" class="go">Save or share</button><a class="a" id="dl">Download</a><button id="tdel">Delete</button></div><p id="thow"></p></div></section>
-<section id="pPace" hidden><h2>Voice and pace</h2>
+<section id="pPace" hidden>
 <label class="c"><input type="radio" name="mode" value="steady"><span>Steady<small>Scrolls at the speed you set</small></span></label>
 <label class="c"><input type="radio" name="mode" value="speak"><span>Move while I speak<small>Scrolls at your speed, stops when you go quiet. Works in any language.</small></span></label>
 <label class="c"><input type="radio" name="mode" value="words"><span>Follow my words<small>Keeps your place in the script as you read. English only.</small></span></label>
@@ -97,9 +99,9 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <label class="c"><input type="checkbox" id="showHeard"><span>Show what it hears</span></label>
 <h3>What you can say</h3>
 <dl><dt>record, cut</dt><dd>Start and end a take</dd><dt>play, pause, start over</dt><dd>Scroll, stop, go to the top</dd><dt>faster, slower, speed one forty</dt><dd>Change words per minute</dd><dt>bigger, smaller, size forty</dt><dd>Change the text size</dd><dt>go back, go forward, next section, section two</dt><dd>Move through the script</dd></dl></section>
-<section id="pRemote" hidden><h2>Remote or keypad</h2><p>Pair the remote with this phone over Bluetooth. Press Assign beside an action, then press the button you want. Hold it down for a separate hold action.</p><div id="last" role="status">Press a button to test it</div>
+<section id="pRemote" hidden><p>Pair the remote with this phone over Bluetooth. Press Assign beside an action, then press the button you want. Hold it down for a separate hold action.</p><div id="last" role="status">Press a button to test it</div>
 <div class="btns" id="presets"><button data-p="pad">Number pad</button><button data-p="click">Presentation clicker</button><button data-p="game">Game controller</button><button data-p="keys">Keyboard</button><button data-p="none">Clear all</button></div><div id="keys"></div></section>
-<section id="pSetup" hidden><h2>Setup</h2>
+<section id="pSetup" hidden>
 <label>Typeface<select id="font"></select></label><label>Text colour<select id="col"></select></label>
 <label>Speed <output id="ospeed"></output><input type="range" id="speed" min="40" max="320" step="5"></label>
 <label>Text size <output id="osize"></output><input type="range" id="size" min="16" max="90" step="2"></label>
@@ -235,9 +237,9 @@ function setMode(m){set('mode',m,{steady:'Steady scrolling',speak:'Moves while y
 {let g=null;const G=$('grip');G.onpointerdown=e=>{g=1;G.setPointerCapture(e.pointerId)};G.onpointermove=e=>{if(g){const v=$('view').getBoundingClientRect();set('boxh',clamp(Math.round((e.clientY-v.top)/v.height*100),20,97))}};G.onpointerup=G.onpointercancel=()=>g=null;
 G.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.stopPropagation();e.preventDefault();set('boxh',clamp(S.boxh+(e.key==='ArrowUp'?-3:3),20,97))}}}
 /* panel */
-let tab='Script';const TABS=['Script','Takes','Pace','Remote','Setup'];
-function panel(t){learn(null);if(!t){$('panel').hidden=true;$('pv').pause();return}if(recOn())return;pause();tab=t;$('panel').hidden=false;for(const k of TABS)$('p'+k).hidden=k!==t;for(const b of $('tabs').querySelectorAll('[data-t]'))b.setAttribute('aria-selected',b.dataset.t===t);if(t==='Takes')drawTakes();else $('pv').pause()}
-$('menu').onclick=e=>{const o=e.target.dataset.o;if(o)panel(o)};$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)panel(t)};
+let tab='Script';const TABS={Script:'Script',Takes:'Takes',Pace:'Voice and pace',Remote:'Remote or keypad',Setup:'Setup'};
+function panel(t){learn(null);if(!t||!recOn())for(const b of $('menu').children)b.setAttribute('aria-pressed',b.dataset.o===t);if(!t){$('panel').hidden=true;$('pv').pause();return}if(recOn())return;pause();tab=t;$('panel').hidden=false;$('ptitle').textContent=TABS[t];for(const k in TABS)$('p'+k).hidden=k!==t;if(t==='Takes')drawTakes();else $('pv').pause()}
+$('menu').onclick=e=>{const o=e.target.dataset.o;if(o){panel(o);e.target.blur()}};
 $('shut').onclick=()=>{panel(false);document.activeElement?.blur();asr.build()};
 $('pick').onchange=e=>{S.cur=e.target.value;mark();script()};
 $('title').oninput=e=>{docs[S.cur].title=e.target.value;mark();$('pick').selectedOptions[0].textContent=e.target.value||'Untitled'};

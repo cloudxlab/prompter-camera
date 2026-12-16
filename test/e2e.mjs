@@ -136,9 +136,19 @@ try {
     const off = await page.evaluate(() => [...document.querySelectorAll('#deck button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(b => b.id || b.textContent));
     assert.deepEqual(off, [], `controls off screen at ${w}x${h}`);
     await shot(`${w}x${h}`);
-    await page.click('[data-o=Setup]');
+    // the menu stays in place, and on top, while its panels are open
+    const menu = () => page.evaluate(() => [...document.querySelectorAll('#menu button')].map(b => { const r = b.getBoundingClientRect(); return [b.dataset.o, r.left, r.top, r.width, document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b]; }));
+    const closed = await menu();
+    for (const o of ['Script', 'Takes', 'Pace', 'Remote', 'Setup']) {
+      await page.click(`[data-o=${o}]`);
+      assert.deepEqual(await menu(), closed, `menu moved or was covered with ${o} open at ${w}x${h}`);
+      assert.equal(await page.getAttribute(`[data-o=${o}]`, 'aria-pressed'), 'true');
+      const gap = await page.evaluate(o => { const p = document.getElementById('p' + o).getBoundingClientRect(), m = document.getElementById('menu').getBoundingClientRect(); return p.bottom <= m.top || p.right <= m.left; }, o);
+      assert.ok(gap, `${o} runs under the menu at ${w}x${h}`);
+      if (o === 'Remote') await shot(`${w}x${h}-remote`);
+    }
   }
-  ok('controls fit at 360, 430 and landscape');
+  ok('controls fit at 360, 430 and landscape, and the menu stays put');
   assert.deepEqual(errors, []);
   console.log('all passed. Screenshots in test/out');
 } finally { await browser.close(); server.close(); }
