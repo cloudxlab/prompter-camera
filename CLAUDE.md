@@ -76,10 +76,10 @@ How it works:
 
 ## Confirmed on a real phone
 
-Reported by the owner on 2026-12-16. The phone model, the connection used and the remote's mode were not recorded, so don't assume both iPhone and Android are covered.
+Reported by the owner on 2026-12-16, on a Pixel 10 (Android). Nothing has been confirmed on an iPhone.
 
-- An Ulanzi Bluetooth remote works
-- A DJI microphone works
+- Ulanzi RT02 Bluetooth remote. Not recorded: whether it arrives as keys or as a game controller
+- DJI Mic Mini. Not recorded: whether by USB receiver or Bluetooth
 
 ## Not yet verified
 
@@ -89,4 +89,4 @@ The automated tests use desktop Chromium with a fake camera and a synthetic voic
 - H.264 MP4 output: the test browser has no H.264 encoder and records VP9
 - Portrait recordings are the right way up, and the sound is in sync
 - Long takes (10 minutes or more), and 4K. `cur.parts` keeps every chunk until the take ends, so watch memory
-- Remotes and microphones on the other phone system, and other models. Camera shutters usually send volume keys, which browsers may never receive
+- Remotes and external microphones on iPhone, and other models. Camera shutters usually send volume keys, which browsers may never receive
