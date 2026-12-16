@@ -1,0 +1,74 @@
+# Prompter camera
+
+A teleprompter web app for phones. The script floats over the live camera near the lens, and the app records video at the same time. The script is never part of the recording. Target browsers: Chrome on Android, Safari on iPhone. Published with GitHub Pages from `main`, root folder, at https://promptercamera.com (`www` redirects there).
+
+## Commands
+
+- `npm install`, then `npx playwright install chromium` (once, for the tests)
+- `npm start`: serve at http://localhost:8123
+- `npm run check`: fast checks with no browser (script parses, ids exist, published files present)
+- `npm test`: the checks plus an end-to-end run with a fake camera and a recorded voice, about a minute. `HEADED=1 npm test` shows the browser. Screenshots go to `test/out/`; look at them after any layout change.
+
+Run `npm test` before calling a change to behaviour done.
+
+## Files
+
+- `index.html`: the whole app (styles, markup, one inline script). No build step, no framework, no bundler.
+- `sw.js`: offline support. App files are network first. `vosk.js` and `model.bin` are cache first.
+- `vosk.js`: vosk-browser 0.0.8, vendored. Do not edit or reformat; it is 5.8 MB, so do not read it whole.
+- `model.bin`: the Vosk model vosk-model-small-en-us-0.15, a .tar.gz renamed so that hosts don't add a Content-Encoding header. 41 MB.
+- `CNAME`: the custom domain for GitHub Pages. Don't delete it, or the site leaves promptercamera.com.
+- `test/talk.wav`: the microphone input for the test. It reads the sample script.
+
+Everything at the root is served publicly by Pages, this file included. Never commit secrets, recordings or private scripts.
+
+## Inside the script in index.html
+
+Sections are marked with `/* name */` comments, in this order: constants (`FONTS`, `COLS`, `ACT`, `PRE`, `SAMPLE`), numbers as they are spoken, script layout, motion, actions, look, panel, remote buttons, voice commands, follow the reader, sound, words (`asr`), camera, takes, touch. The last line boots the app.
+
+State:
+
+- `S`: settings, saved to localStorage key `promptercam` with `docs` (the scripts). Change settings through `set(key, value, message)`, which saves and redraws. `S.follow` is derived from `S.mode === 'words'` in `look()`; change the mode with `setMode()`.
+- `W`, `E`, `T`: one entry per spoken word: normalised word, its element, its top offset. A numeral such as "140" makes several entries that share one element.
+- `pos`: index of the next word to read. `y`: scroll offset in px. `measure(true)` re-lays out and keeps the reader's place.
+- `mr`: the active MediaRecorder; `recOn()` tests it. `cur`: the take being recorded.
+
+How it works:
+
+- **One microphone stream.** `openCam()` gets camera and microphone together. `snd` feeds the same audio to the level meter, the speech detector and Vosk, while MediaRecorder records it. Don't use the browser's `SpeechRecognition`: on phones it competes with the recording for the microphone. That is why Vosk is here.
+- **Recogniser vocabulary.** `asr.grammar()` limits Vosk to the current script plus the commands. It is rebuilt when the script, call word or mode changes. A word missing from the model's dictionary can't be heard, so call words come from the tested list in `WAKE`.
+- **Following.** `hear()` receives partial and final text. `align()` scores the last few heard words against a window around `pos` (40 back, 70 ahead). Going further away needs a stronger match, and going back needs the strongest, so ad-libs don't move the script.
+- **Commands.** The call word is needed while scrolling or recording; between takes a bare command works. `CMD` is matched in order, so a longer phrase must come before a shorter one that it starts with ("start over" before "start").
+- **Pace modes.** `steady` (set speed), `speak` (set speed, stops in silence, any language), `words` (the default; follows the words, English only). Until the voice files are ready, `words` scrolls at the set speed.
+- **Takes.** MediaRecorder emits a chunk each second, and each is written to IndexedDB (`promptercam`: stores `takes` and `chunks`) as it arrives, so a killed page loses about a second. If storage fails, chunks stay in memory and the user is told to save at once.
+- **Page hidden.** Phones cut the camera when the page is hidden, so the take is ended and saved.
+
+## Rules
+
+- `getUserMedia`, the service worker and sharing need https or localhost.
+- iOS needs `AudioContext` and the camera to start from a tap. Keep `openCam()` reachable directly from a click handler.
+- `navigator.share` must be called straight from the click, with nothing awaited first. That is why `show()` builds the File in advance.
+- iPhones save to Photos through the share sheet. On Android, download is the main route, because sharing may refuse large videos.
+- Keep what people have already saved working: don't rename localStorage or IndexedDB keys without converting the old data.
+- If `vosk.js` or `model.bin` changes, give it a new file name and update `index.html`, `sw.js` and `scripts/check.mjs`. Phones keep the old copy under the old name.
+- GitHub rejects files over 100 MB.
+- Script text reaches `innerHTML` only through `esc()`.
+- Touch targets are at least 44px. The controls must fit a 360px wide phone and landscape; the test checks this.
+- Interface text: plain words, sentence case, and errors that say what to do next.
+- A new remote action needs an entry in `ACT` (label) and `act` (function). A new voice command needs `CMD`, the list in `asr.grammar()`, and the help list in the Voice panel.
+- Changing `SAMPLE` breaks the match with `test/talk.wav`. Update both, and the word positions in `test/e2e.mjs`.
+
+## Testing on real phones
+
+- Android over USB: `adb reverse tcp:8123 tcp:8123`, run `npm start`, then open http://localhost:8123 in Chrome on the phone. Localhost counts as secure, so the camera works. Debug from `chrome://inspect`.
+- iPhone: use https://promptercamera.com, or an https tunnel. Debug from Safari's Develop menu on the Mac.
+
+## Not yet verified
+
+Only desktop Chromium has been tested, with a fake camera and a synthetic voice. Still to confirm on real phones, then move out of this list:
+
+- Vosk loads and keeps up on iPhone (memory) and on older Android phones
+- H.264 MP4 output: the test browser has no H.264 encoder and records VP9
+- Portrait recordings are the right way up, and the sound is in sync
+- Long takes (10 minutes or more), and 4K
+- Bluetooth remotes: camera shutters usually send volume keys, which browsers may never receive

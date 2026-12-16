@@ -1,0 +1,6 @@
+node_modules/
+test/out/
+.DS_Store
+*.log
+.claude/settings.local.json
+CLAUDE.local.md
