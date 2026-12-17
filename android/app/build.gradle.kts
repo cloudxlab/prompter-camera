@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
@@ -19,6 +21,9 @@ val copyWeb = tasks.register<CopyWeb>("copyWeb") {
 }
 androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyWeb, CopyWeb::out) } }
 
+// Release signing comes from android/keystore.properties and android/prompter-upload.jks. Neither is ever committed.
+val keys = Properties().apply { rootProject.file("keystore.properties").let { f -> if (f.exists()) f.inputStream().use { load(it) } } }
+
 android {
     namespace = "com.promptercamera.app"
     compileSdk = 36
@@ -27,10 +32,19 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
     }
     androidResources { noCompress += "bin" }
+    signingConfigs {
+        if (keys.isNotEmpty()) create("release") {
+            storeFile = file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    }
     buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
         debug { applicationIdSuffix = ".dev"; versionNameSuffix = "-dev" }
     }
     compileOptions {

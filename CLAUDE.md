@@ -77,8 +77,10 @@ How it works:
 - Android: `cd android && ./gradlew assembleDebug`. Needs `local.properties` with `sdk.dir`. Page address: `https://appassets.androidplatform.net/assets/web/index.html`.
 - iPhone: `cd ios && xcodegen generate`, then build in Xcode. Page address: `prompter://app/index.html`. `PROMPTER_TEST_JS` runs JavaScript after the page loads, with a pretend camera in the simulator.
 - `native` in `index.html` is the bridge, null on the website. It saves a video in 3 MB pieces (`begin`, `chunk`, `end`). Elements with class `web` are hidden in the apps: the Stripe link is, because of the stores' payment rules.
+- Android release: `./gradlew bundleRelease`. It is signed with `android/prompter-upload.jks`, using the password in `android/keystore.properties`. Both exist only on the owner's Mac and its backup. This repo is public: never commit, print or copy them into another file. Raise `versionCode` for every upload.
+- `store/LISTING.md` holds the text and answers for both stores, and `scripts/store-shots.mjs` and `scripts/feature.mjs` make the pictures.
 - To install on an iPhone: `xcodebuild -project Prompter.xcodeproj -scheme Prompter -destination "id=<UDID>" -allowProvisioningUpdates build`, then `xcrun devicectl device install app`. The phone must be unlocked to launch it.
-- The owner tried the debug apps on a Pixel 10 and an iPhone SE (iPhone12,8) on 2026-12-16 and reported that they work fine. No details by feature were given, so don't assume the RT02, external microphones or long takes were covered in the apps.
+- The owner tried the debug apps on a Pixel 10 and an iPhone SE (iPhone12,8) on 2026-12-16 and reported that they work fine. On 2026-12-17 they reported that 10-minute scripts work well too (phone not named). Nothing was said about the RT02 or external microphones in the apps.
 
 ## Testing on real phones
 
@@ -106,5 +108,5 @@ The automated tests use desktop Chromium with a fake camera and a synthetic voic
 - Vosk loads and keeps up on iPhone (memory) and on older Android phones
 - H.264 MP4 output: the test browser has no H.264 encoder and records VP9
 - Portrait recordings are the right way up, and the sound is in sync
-- Long takes (10 minutes or more), and 4K. `cur.parts` keeps every chunk until the take ends, so watch memory
+- Takes much longer than 10 minutes, and 4K. `cur.parts` keeps every chunk until the take ends, so watch memory
 - Remotes and external microphones on iPhone, and other models. Camera shutters usually send volume keys, which browsers may never receive

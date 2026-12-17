@@ -7,7 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream'};
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream'};
 
 export function serve(port = 8123) {
   const server = http.createServer(async (req, res) => {
@@ -15,7 +15,8 @@ export function serve(port = 8123) {
       const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       const file = path.join(ROOT, name.endsWith('/') ? name + 'index.html' : name);
       const rel = path.relative(ROOT, file);
-      if (rel.startsWith('..') || rel.split(path.sep).some(p => p.startsWith('.'))) throw 0;
+      // Never the native folders: android/ holds the signing key on the owner's Mac
+      if (/^(android|ios)(\/|$)/i.test(rel) || rel.startsWith('..') || rel.split(path.sep).some(p => p.startsWith('.'))) throw 0;
       const info = await stat(file);
       if (!info.isFile()) throw 0;
       res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'content-length': info.size, 'cache-control': 'no-cache'});
