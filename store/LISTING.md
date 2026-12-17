@@ -8,7 +8,9 @@ Pictures: `node scripts/store-shots.mjs photo.jpg` makes `iphone/` (1320×2868) 
 
 | Field | Value |
 |---|---|
-| Name | Prompter Camera |
+| Name (30) | `Prompter Camera: Teleprompter` ("Prompter Camera" was taken on the App Store; it is still the name under the icon) |
+| App Store page, once live | https://apps.apple.com/app/id6848540380 |
+| Google Play page, once live | https://play.google.com/store/apps/details?id=com.promptercamera.app |
 | App ID | com.promptercamera.app |
 | Price | Free |
 | Developer | CloudxLab Inc. |

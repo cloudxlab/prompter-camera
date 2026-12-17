@@ -72,13 +72,14 @@ How it works:
 
 ## The native apps
 
-`com.promptercamera.app`, set up like `../Folio`: a web view that loads the app's own copy of `index.html`, `vosk.js` and `model.bin`, copied at build time. Debug builds install beside the store app as `.dev`. Not in any store yet. The developer name in both stores is CloudxLab Inc., and `privacy.html` must match it.
+`com.promptercamera.app`, set up like `../Folio`: a web view that loads the app's own copy of `index.html`, `vosk.js` and `model.bin`, copied at build time. Debug builds install beside the store app as `.dev`. Entries exist in App Store Connect and Play Console (created 2026-12-17), but nothing is published yet. Once both are live, the website should nudge phone visitors to the right store (links in `store/LISTING.md`), never inside the apps or during a take. The developer name in both stores is CloudxLab Inc., and `privacy.html` must match it.
 
 - Android: `cd android && ./gradlew assembleDebug`. Needs `local.properties` with `sdk.dir`. Page address: `https://appassets.androidplatform.net/assets/web/index.html`.
 - iPhone: `cd ios && xcodegen generate`, then build in Xcode. Page address: `prompter://app/index.html`. `PROMPTER_TEST_JS` runs JavaScript after the page loads, with a pretend camera in the simulator.
 - `native` in `index.html` is the bridge, null on the website. It saves a video in 3 MB pieces (`begin`, `chunk`, `end`). Elements with class `web` are hidden in the apps: the Stripe link is, because of the stores' payment rules.
 - Android release: `./gradlew bundleRelease`. It is signed with `android/prompter-upload.jks`, using the password in `android/keystore.properties`. Both exist only on the owner's Mac and its backup. This repo is public: never commit, print or copy them into another file. Raise `versionCode` for every upload.
 - `store/LISTING.md` holds the text and answers for both stores, and `scripts/store-shots.mjs` and `scripts/feature.mjs` make the pictures.
+- iPhone release: `xcodebuild archive`, then `-exportArchive` with `ios/ExportOptions.plist`, both with `-allowProvisioningUpdates`. It only makes the file; change `destination` to `upload` to send it.
 - To install on an iPhone: `xcodebuild -project Prompter.xcodeproj -scheme Prompter -destination "id=<UDID>" -allowProvisioningUpdates build`, then `xcrun devicectl device install app`. The phone must be unlocked to launch it.
 - The owner tried the debug apps on a Pixel 10 and an iPhone SE (iPhone12,8) on 2026-12-16 and reported that they work fine. On 2026-12-17 they reported that 10-minute scripts work well too (phone not named). Nothing was said about the RT02 or external microphones in the apps.
 
