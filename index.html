@@ -26,6 +26,7 @@ button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-o
 #line::before{left:0;border-left:13px solid var(--tally);border-right:0}#line::after{right:0;border-right:13px solid var(--tally);border-left:0}
 #grip{position:absolute;left:0;right:0;height:44px;margin-top:-10px;touch-action:none;display:grid;place-items:center;cursor:ns-resize}#grip::before{content:"";width:64px;height:6px;border-radius:3px;background:#fffc;box-shadow:0 0 4px #000}
 #heard{position:absolute;left:12px;right:12px;bottom:6px;color:var(--say);text-shadow:0 1px 4px #000;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;direction:rtl;pointer-events:none}
+#vload{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000b;color:#fff;border-radius:16px;padding:5px 14px;font-size:15px;width:max-content;max-width:92%;text-align:center;pointer-events:none;z-index:4}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(50vw,40vh);font-weight:700;background:#0009;pointer-events:none}
 #toast{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);background:#fff;color:#000;border-radius:8px;padding:8px 16px;font-size:18px;font-weight:600;width:max-content;max-width:92%;text-align:center;z-index:20}#toast button{background:#000;margin-left:10px}
 #gate{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 40px;z-index:5}
@@ -69,7 +70,7 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <video id="cam" playsinline muted autoplay></video>
 <div id="stage" aria-label="Script. Tap to scroll or stop, drag to move."><div id="shade"></div><div id="text"></div><div id="line"></div><div id="heard"></div></div>
 <div id="grip" role="slider" tabindex="0" aria-label="Script area height" aria-valuemin="20" aria-valuemax="100"></div>
-<div id="count" hidden></div><div id="toast" role="status" hidden></div>
+<div id="vload" role="status" hidden></div><div id="count" hidden></div><div id="toast" role="status" hidden></div>
 <div id="gate"><h1>Prompter camera</h1><p id="gmsg">Your script sits over the camera, close to the lens. It is never part of the recording. Videos stay on this phone until you save or share them.</p><button id="open">Start camera</button></div>
 </main>
 <footer id="deck">
@@ -424,17 +425,17 @@ const snd={ctx:null,src:null,node:null,talk:false,floor:.004,last:0,sound:0,warn
 const asr={model:null,rec:null,ready:false,busy:false,err:'',last:'',rate:0,
  want:()=>S.follow||S.cmd,
  msg(){return this.err||(this.busy?'Voice files are still loading. Scrolling at a steady speed.':'Voice follow isn’t ready. Scrolling at a steady speed.')},
- ui(){$('getv').hidden=!!this.model||this.busy||!!native;$('vstate').textContent=this.err||(this.ready?(snd.ctx?'Ready. Listening happens on this phone and your voice is not sent anywhere.':'Ready. Start the camera to begin listening.'):this.busy?this.prog||'Loading voice files…':this.model?'Voice files are on this phone. '+(this.want()?'Start the camera to begin listening.':'Choose Follow my words or Listen for commands to use them.'):native?'Voice files are in the app. They load when the camera starts. Your voice is not sent anywhere.':'Following words and commands need a one-time 41 MB download, best on Wi-Fi. Listening happens on this phone and your voice is not sent anywhere.')},
+ ui(){$('getv').hidden=!!this.model||this.busy||!!native;const v=$('vload');v.hidden=!(this.busy&&this.want());v.textContent='Getting voice ready'+(this.pct==null?'…':this.pct<0?': unpacking…':': downloading '+this.pct+'%');$('vstate').textContent=this.err||(this.ready?(snd.ctx?'Ready. Listening happens on this phone and your voice is not sent anywhere.':'Ready. Start the camera to begin listening.'):this.busy?this.prog||'Loading voice files…':this.model?'Voice files are on this phone. '+(this.want()?'Start the camera to begin listening.':'Choose Follow my words or Listen for commands to use them.'):native?'Voice files are in the app. They load when the camera starts. Your voice is not sent anywhere.':'Following words and commands need a one-time 41 MB download, best on Wi-Fi. Listening happens on this phone and your voice is not sent anywhere.')},
  async sync(){if(this.want()&&!this.model)await this.load();this.build()},
- async load(){if(this.busy||this.model)return;this.busy=true;this.err='';this.ui();
+ async load(){if(this.busy||this.model)return;this.busy=true;this.err='';this.pct=null;this.ui();
   try{if(!window.Vosk)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='vosk.js';s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
    let had=!!native;if(!had)try{had=!!await caches.match('model.bin')}catch{}
-   if(!had){toast('Downloading voice files, 41 MB, one time only');const r=await fetch('model.bin');if(!r.ok)throw Error('load');const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;this.prog='Downloading voice files: '+Math.min(99,Math.round(n/41184862*100))+'%';this.ui()}
+   if(!had){toast('Downloading voice files, 41 MB, one time only');const r=await fetch('model.bin');if(!r.ok)throw Error('load');const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;this.pct=Math.min(99,Math.round(n/41184862*100));this.prog='Downloading voice files: '+this.pct+'%';this.ui()}
     try{(await caches.open('prompter-voice')).put('model.bin',new Response(new Blob(parts),{headers:{'content-type':'application/octet-stream'}}))}catch{}}
-   this.prog='Unpacking voice files. This can take a minute the first time.';this.ui();
+   this.pct=-1;this.prog='Unpacking voice files. This can take a minute the first time.';this.ui();
    this.model=await Promise.race([Vosk.createModel(new URL('model.bin',location.href).href,-1),new Promise((_,n)=>setTimeout(()=>n(Error('slow')),180000))]);this.prog=''}
   catch(e){this.err=e.message==='slow'?'This phone couldn’t load the voice files. Use “Move while I speak” instead.':'The voice files didn’t load. Check your connection and try again.'}
-  this.busy=false;this.ui();if(this.model)toast('Voice is ready')},
+  this.busy=false;this.pct=null;this.ui();if(this.model)toast('Voice is ready')},
  grammar(){const g=new Set(['[unk]']);for(const ln of docs[S.cur].text.split('\n')){if(/^\s*#/.test(ln))continue;for(const s of ln.replace(/\[[^\]]*\]/g,' ').replace(/[’‘]/g,"'").split(/[.?!;:]+(?:\s|$)/)){const w=s.split(/[\s\-–—\/]+/).flatMap(spoken).map(x=>x.toLowerCase().replace(/[^a-z']/g,'').replace(/^'+|'+$/g,'')).filter(Boolean);if(w.length)g.add(w.join(' '))}}
   if(S.cmd){const c=['record','start recording','cut','stop recording','play','pause','stop','start over','faster','slower','bigger','smaller','go back','go forward','next section','previous section','follow me','steady','font serif','font clear','font rounded','font condensed'];for(let i=40;i<=320;i+=10)c.push('speed '+say(i));for(let i=20;i<=90;i+=10)c.push('size '+say(i));for(let i=1;i<10;i++)c.push('section '+say(i));for(const x of c){g.add(x);g.add(S.wake+' '+x)}}
   return JSON.stringify([...g])},
