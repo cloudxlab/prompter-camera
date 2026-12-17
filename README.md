@@ -2,6 +2,7 @@
 
 A teleprompter that records. Your script floats over the phone's camera, close to the lens, and never appears in the video.
 
+- Keeps a list of scripts; tap one to play or record it
 - Follows your voice through the script, or scrolls at a set speed
 - Voice commands: "record", "faster", "prompter, pause", "prompter, cut"
 - Any button a Bluetooth keypad, clicker or game controller sends to the browser can be assigned to an action
@@ -27,3 +28,9 @@ There is no build step. Pushing to `main` updates GitHub Pages. Push with git or
 ## Credits
 
 Speech recognition: [vosk-browser](https://github.com/ccoreilly/vosk-browser) 0.0.8 and the [vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) model, both Apache License 2.0.
+
+## About
+
+Made by Sandeep Giri ([girisandeep.com](https://girisandeep.com/)).
+
+Prompter camera is free. If it helps you, you can [support its developer](https://buy.stripe.com/14A4gAaWF4jz9yP2BP73G02). Stripe handles the payment.

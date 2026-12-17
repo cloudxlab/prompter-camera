@@ -12,7 +12,7 @@ html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:#000;color:var(--ink);font:500 17px/1.45 "Barlow Semi Condensed",Arial Narrow,sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 button,.a{min-height:44px;min-width:44px;border:0;border-radius:8px;background:var(--up);padding:0 14px;cursor:pointer;color:#fff;touch-action:manipulation}
-.a{display:inline-flex;align-items:center;text-decoration:none}
+.l{color:var(--say);display:inline-block;padding:10px 0;margin:-10px 0}.a{display:inline-flex;align-items:center;text-decoration:none}
 button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-offset:2px}
 [hidden]{display:none!important}svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
 #view{flex:1;position:relative;overflow:hidden}
@@ -60,6 +60,7 @@ label.c{display:flex;gap:12px;align-items:center;min-height:48px;margin:0}label.
 .k{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px;margin:0 -8px;border-top:1px solid #3b3842}.k>span{flex:1 1 130px}.k.hit{background:var(--say);color:#000}.k.learn{background:var(--tally);color:#000}.k .b{background:#000;font-size:15px;padding:0 10px}
 #last{background:#000;border-radius:8px;padding:12px 16px;margin:0 0 14px;font-size:19px}
 .t{display:flex;gap:12px;width:100%;text-align:left;align-items:center;background:none;border-top:1px solid #3b3842;border-radius:0;padding:10px 0}.t img,.t em{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;flex:none}.t small{display:block;color:var(--dim);font-size:15px}
+.s{display:flex;gap:8px;align-items:center;border-top:1px solid #3b3842}.s .t{border:0;flex:1;min-height:64px;overflow-wrap:anywhere}.s>button:last-child{flex:none}.s .on{color:var(--say)}
 #pv{width:100%;max-height:56vh;background:#000;border-radius:8px;display:block;margin:0 0 12px}
 dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
@@ -85,9 +86,10 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <aside id="panel" hidden aria-label="Settings">
 <div id="bar"><h2 id="ptitle"></h2><button id="shut">Done</button></div>
 <section id="pScript">
-<label>Open<select id="pick"></select></label><label>Title<input type="text" id="title" maxlength="120"></label><label>Text<textarea id="body"></textarea></label>
-<div class="btns"><button id="neu">New script</button><button id="load">Open .txt file</button><button id="del">Delete</button><input type="file" id="file" accept=".txt,.md,text/plain" hidden></div>
-<p>Start a line with # to mark a section. Notes in [brackets] show dimmed and voice follow skips them. Scripts are kept in this browser, so keep a copy of anything important elsewhere.</p></section>
+<div id="slist"><div class="btns"><button id="neu" class="go">New script</button><button id="load">Open .txt file</button><input type="file" id="file" accept=".txt,.md,text/plain" hidden></div><p>Tap a script to put it on the screen, ready to play or record.</p><div id="scripts"></div></div>
+<div id="sedit" hidden><div class="btns"><button id="backS">All scripts</button><button id="use" class="go">Use this script</button></div><label>Title<input type="text" id="title" maxlength="120"></label><label>Text<textarea id="body"></textarea></label>
+<div class="btns"><button id="del">Delete</button></div>
+<p>Start a line with # to mark a section. Notes in [brackets] show dimmed and voice follow skips them. Scripts are kept in this browser, so keep a copy of anything important elsewhere.</p></div></section>
 <section id="pTakes" hidden><div id="list"><p id="room"></p><div id="takes"></div></div>
 <div id="one" hidden><button id="backT">All takes</button><h2 id="tname"></h2><video id="pv" controls playsinline></video><div class="btns"><button id="share" class="go">Save or share</button><a class="a" id="dl">Download</a><button id="tdel">Delete</button></div><p id="thow"></p></div></section>
 <section id="pPace" hidden>
@@ -123,7 +125,11 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <p id="vinfo"></p>
 <h3>Microphone</h3>
 <label>Use<select id="mic"><option value="">Automatic</option></select></label><p id="minfo" role="status">Start the camera to see the microphones on this phone.</p>
-<div class="btns"><button id="mtest">Test all microphones</button></div><div id="mres" role="status"></div></section>
+<div class="btns"><button id="mtest">Test all microphones</button></div><div id="mres" role="status"></div>
+<h3>About</h3>
+<p>Prompter camera is made by Sandeep Giri <span style="white-space:nowrap">(<a class="l" id="dev" href="https://girisandeep.com/" target="_blank" rel="noopener">girisandeep.com</a>).</span></p>
+<p>It is free. If it helps you, you can give any amount to support its developer. Payment opens in a new tab, handled by Stripe for CloudxLab, Inc.</p>
+<div class="btns"><a class="a go" id="give" href="https://buy.stripe.com/14A4gAaWF4jz9yP2BP73G02" target="_blank" rel="noopener">Support this app</a></div></section>
 </aside>
 <script>
 {
@@ -173,8 +179,8 @@ function script(keep){
  $('text').innerHTML=html;W=w;E=[...$('text').querySelectorAll('span')].flatMap(e=>Array(+e.dataset.n).fill(e));shown=0;
  secs=[...$('text').querySelectorAll('h2')].map(h=>({el:h,i:+h.dataset.i,t:norm(h.textContent)}));
  pos=Math.min(old,W.length);if(!keep){elapsed=0;y=0;T=[]}measure(true);
- $('pick').innerHTML=live().map(k=>'<option value="'+esc(k)+'">'+esc(docs[k].title||'Untitled')+'</option>').join('');$('pick').value=S.cur;
- if(document.activeElement!==$('title'))$('title').value=d.title;if(document.activeElement!==$('body'))$('body').value=d.text}
+ drawScripts();
+ if(!keep||document.activeElement!==$('title'))$('title').value=d.title;if(!keep||document.activeElement!==$('body'))$('body').value=d.text}
 function measure(toPos){
  const i=Math.min(pos,E.length-1),off=T.length&&T[i]!=null?(y-T[i])/LH:0,atTop=y<=0,atEnd=H>0&&y>=H;
  line=$('view').clientHeight*S.boxh/100*S.at/100; // from the set height, so the line stays near the lens when recording makes the script taller
@@ -247,18 +253,32 @@ function setMode(m){set('mode',m,{steady:'Steady scrolling',speak:'Moves while y
 G.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.stopPropagation();e.preventDefault();set('boxh',clamp(S.boxh+(e.key==='ArrowUp'?-3:3),20,97))}}}
 /* panel */
 let tab='Script';const TABS={Script:'Script',Takes:'Takes',Pace:'Voice and pace',Remote:'Remote or keypad',Setup:'Setup'};
-function panel(t){learn(null);if(!t||!recOn())for(const b of $('menu').children)b.setAttribute('aria-pressed',b.dataset.o===t);if(!t){$('panel').hidden=true;$('pv').pause();return}if(recOn())return;pause();tab=t;$('panel').hidden=false;$('ptitle').textContent=TABS[t];for(const k in TABS)$('p'+k).hidden=k!==t;if(t==='Takes')drawTakes();else $('pv').pause()}
+// An open panel has its own history entry, so the phone's Back button closes it. Closing it any other way removes the entry again.
+let leaving=false;
+function trail(open){if(open){if(!history.state?.panel&&!leaving)history.pushState({panel:1},'')}else if(history.state?.panel&&!leaving){leaving=true;history.back()}}
+addEventListener('popstate',()=>{const own=leaving;leaving=false;if($('panel').hidden)return;if(own)trail(true);else if(!history.state?.panel)home()});
+function home(){typed();panel(false);document.activeElement?.blur();asr.build()}
+function panel(t){learn(null);if(!t||!recOn())for(const b of $('menu').children)b.setAttribute('aria-pressed',b.dataset.o===t);if(!t){$('panel').hidden=true;$('pv').pause();trail(false);return}if(recOn())return;pause();tab=t;$('panel').hidden=false;trail(true);$('ptitle').textContent=TABS[t];for(const k in TABS)$('p'+k).hidden=k!==t;if(t==='Script')editing(false);if(t==='Takes')drawTakes();else $('pv').pause()}
 $('menu').onclick=e=>{const o=e.target.dataset.o;if(o){panel(o);e.target.blur()}};
-$('shut').onclick=()=>{panel(false);document.activeElement?.blur();asr.build()};
-$('pick').onchange=e=>{S.cur=e.target.value;mark();script()};
-$('title').oninput=e=>{docs[S.cur].title=e.target.value;mark();$('pick').selectedOptions[0].textContent=e.target.value||'Untitled'};
-let reT;$('body').oninput=e=>{docs[S.cur].text=e.target.value;mark();clearTimeout(reT);reT=setTimeout(()=>script(true),250)};
-function add(title,text){const id='s'+Date.now().toString(36);docs[id]={title,text,at:0};S.cur=id;mark();mark();script()}
+$('shut').onclick=home;
+if(history.state?.panel)trail(false); // reloaded with a panel open
+let reT=0;
+function drawScripts(){$('scripts').innerHTML=live().reverse().map(k=>{const d=docs[k],n=(d.text.replace(/^\s*#.*$/gm,'').replace(/\[[^\]]*\]/g,' ').match(/[\p{L}\p{N}][^\s]*/gu)||[]).length,on=k===S.cur;
+  return'<div class="s"><button class="t" data-use="'+esc(k)+'"'+(on?' aria-current="true"':'')+'><span>'+esc(d.title||'Untitled')+'<small>'+(n?n+(n===1?' word':' words')+', about '+mmss(n/S.speed*60):'Empty')+(on?' · <span class="on">On the screen now</span>':'')+'</small></span></button><button data-edit="'+esc(k)+'" aria-label="Edit '+esc(d.title||'Untitled')+'">Edit</button></div>'}).join('')}
+function editing(on){$('slist').hidden=on;$('sedit').hidden=!on;$('pScript').scrollTop=0;if(!on)drawScripts()}
+function typed(){if(reT){clearTimeout(reT);reT=0;script(true)}} // shows what was just typed without waiting for the timer
+function choose(k){typed();if(k===S.cur)return;S.cur=k;mark();script()}
+function useScript(k){choose(k);panel(false);asr.build();toast('Ready: '+(docs[S.cur].title||'Untitled'))}
+$('scripts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.use)useScript(b.dataset.use);else{choose(b.dataset.edit);editing(true)}};
+$('backS').onclick=()=>editing(false);$('use').onclick=()=>useScript(S.cur);
+$('title').oninput=e=>{docs[S.cur].title=e.target.value;mark()};
+$('body').oninput=e=>{docs[S.cur].text=e.target.value;mark();clearTimeout(reT);reT=setTimeout(typed,250)};
+function add(title,text){const id='s'+Date.now().toString(36);docs[id]={title,text,at:0};S.cur=id;mark();script();editing(true)}
 $('neu').onclick=()=>{add('Untitled','');$('title').select()};
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)add(f.name.replace(/\.\w+$/,''),await f.text())};
-$('del').onclick=()=>{const id=S.cur,o={...docs[id]},was=o.title||'Untitled';docs[id]={title:'',text:'',del:true};mark();script();mark();
- toast('Deleted '+was,()=>{docs[id]=o;S.cur=id;mark();mark();script()})};
+$('del').onclick=()=>{const id=S.cur,o={...docs[id]},was=o.title||'Untitled';docs[id]={title:'',text:'',del:true};mark();script();editing(false);
+ toast('Deleted '+was,()=>{docs[id]=o;S.cur=id;mark();script()})};
 
 
 /* remote buttons */

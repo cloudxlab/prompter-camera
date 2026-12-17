@@ -94,6 +94,53 @@ try {
   await padCtx.close();
   ok('remote: game controller');
 
+  // scripts: keep several, pick one to put on the screen
+  const sCtx = await browser.newContext({viewport: {width: 360, height: 740}, permissions: ['camera', 'microphone'], serviceWorkers: 'block'}), sp = await sCtx.newPage();
+  sp.on('pageerror', e => errors.push(e.message));
+  await sp.addInitScript(() => { if (!localStorage.getItem('promptercam')) localStorage.setItem('promptercam', JSON.stringify({S: {mode: 'steady', cd: 0}, docs: {}})); });
+  await sp.goto(URL_); await sp.click('#open'); await sp.waitForTimeout(800);
+  const onScreen = () => sp.innerText('#text'), titles = () => sp.locator('#scripts .t').allInnerTexts();
+  for (const [t, b] of [['First talk', 'Alpha words are here'], ['A <b>second</b> talk', '# Part\nBeta words [pause] are here now']]) {
+    await sp.click('[data-o=Script]'); await sp.click('#neu'); await sp.fill('#title', t); await sp.fill('#body', b); await sp.click('#use');
+    assert.ok(await sp.isHidden('#panel'));
+  }
+  assert.match(await onScreen(), /Beta/);
+  await sp.click('[data-o=Script]');
+  let l = await titles();
+  assert.equal(l.length, 3); assert.match(l[0], /A <b>second<\/b> talk\s+5 words, about 0:02 · On the screen now/); assert.match(l[1], /^First talk/);
+  await sp.waitForTimeout(2000); await sp.screenshot({path: at('out/scripts.png')});
+  await sp.click('.s:nth-child(2) .t');
+  assert.ok(await sp.isHidden('#panel')); assert.match(await onScreen(), /Alpha/);
+  await sp.click('#rec'); await sp.waitForTimeout(1500); await sp.click('#rec'); await sp.waitForSelector('body:not(.rec)');
+  await sp.click('[data-o=Takes]'); await sp.waitForSelector('#takes .t'); assert.match(await sp.innerText('#takes'), /First talk/);
+  await sp.click('[data-o=Script]'); await sp.click('.s:nth-child(2) [data-edit]'); await sp.screenshot({path: at('out/script-edit.png')});
+  await sp.click('#del'); l = await titles(); assert.equal(l.length, 2); assert.ok(!l.join().includes('First talk'));
+  await sp.click('#toast button'); assert.equal((await titles()).length, 3);
+  await sp.waitForTimeout(600); await sp.reload(); assert.match(await onScreen(), /Alpha/);
+  await sp.click('[data-o=Script]'); assert.equal((await titles()).length, 3);
+
+  // the support link goes to Stripe, in a new tab so the app stays open
+  await sp.click('[data-o=Setup]'); await sp.locator('#give').scrollIntoViewIfNeeded();
+  assert.ok(await sp.isVisible('#give'));
+  assert.match(await sp.getAttribute('#give', 'href'), /^https:\/\/buy\.stripe\.com\/\w+$/);
+  assert.equal(await sp.getAttribute('#give', 'target'), '_blank');
+  assert.equal(await sp.getAttribute('#dev', 'href'), 'https://girisandeep.com/');
+  await sp.waitForTimeout(300); await sp.screenshot({path: at('out/about.png')}); await sp.click('#shut');
+
+  // Back closes a panel and stays in the app, however many panels were opened, and leaves no extra steps behind
+  await sp.goto(URL_ + 'manifest.json'); await sp.goto(URL_);
+  const inApp = () => sp.url() === URL_;
+  await sp.click('[data-o=Setup]'); await sp.click('[data-o=Remote]'); await sp.goBack();
+  assert.ok(await sp.isHidden('#panel') && inApp(), 'Back closes the panel');
+  for (let i = 0; i < 3; i++) { await sp.click('[data-o=Takes]'); await sp.click('#shut'); }
+  await sp.click('[data-o=Setup]'); await sp.waitForTimeout(200); assert.ok(await sp.isVisible('#panel'));
+  await sp.goBack(); assert.ok(await sp.isHidden('#panel') && inApp());
+  await sp.click('[data-o=Setup]'); await sp.reload(); await sp.waitForTimeout(300);
+  await sp.goBack(); assert.equal(sp.url(), URL_ + 'manifest.json', 'one Back from the main screen leaves the app');
+  await sCtx.close();
+  ok('Back button closes panels');
+  ok('scripts: list, choose, record, edit, delete and undo');
+
   // microphone: one plugged in later is picked up, a manual choice sticks, and unplugging falls back
   // (its own browser, because the recorded voice starts with silence; this one beeps)
   const beep = await chromium.launch({headless: !process.env.HEADED, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
@@ -145,7 +192,7 @@ try {
   await mp.waitForFunction(() => /Input 2/.test(document.getElementById('minfo').textContent));
   await mp.click('#shut'); await mp.click('#rec'); await mp.waitForTimeout(2500); await mp.click('#rec');
   await mp.waitForSelector('body:not(.rec)'); await mp.waitForTimeout(500);
-  await mp.click('[data-o=Takes]'); await mp.click('.t');
+  await mp.click('[data-o=Takes]'); await mp.click('#takes .t');
   const heard = await mp.evaluate(async () => {
     const v = document.getElementById('pv'), c = new AudioContext(), a = c.createAnalyser(), b = new Float32Array(2048); let max = 0;
     const m = c.createMediaElementSource(v); m.connect(a); a.connect(c.destination); await c.resume(); await v.play();
@@ -165,7 +212,7 @@ try {
   await mp.evaluate(() => { __lastMic.dispatchEvent(new Event('ended')); });
   await mp.waitForSelector('body:not(.rec)');
   await mp.waitForTimeout(1500); await mp.click('[data-o=Takes]');
-  await mp.waitForFunction(() => document.querySelectorAll('.t').length === 2 && !document.getElementById('takes').textContent.includes('recovered'), null, {timeout: 5000}); // saved when the microphone went away
+  await mp.waitForFunction(() => document.querySelectorAll('#takes .t').length === 2 && !document.getElementById('takes').textContent.includes('recovered'), null, {timeout: 5000}); // saved when the microphone went away
   // the microphone test finds the one way that has sound: here, only when the phone chooses
   await mp.click('[data-o=Setup]');
   await mp.evaluate(() => { __idsSilent = true; });
@@ -205,7 +252,7 @@ try {
 
   await page.waitForTimeout(800);
   await page.click('[data-o=Takes]');
-  await page.click('.t');
+  await page.click('#takes .t');
   await page.waitForFunction(() => document.getElementById('pv').readyState >= 2);
   await shot('take');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#dl')]);
@@ -217,7 +264,7 @@ try {
   await page.click('#rec'); await until('second recording', s => s.rec, 8000); await page.waitForTimeout(3500);
   await page.reload(); await page.waitForTimeout(500);
   await page.click('[data-o=Takes]');
-  await page.waitForSelector('.t');
+  await page.waitForSelector('#takes .t');
   assert.match(await page.innerText('#takes'), /recovered/);
   ok('interrupted take recovered');
 
