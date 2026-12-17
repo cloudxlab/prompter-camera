@@ -17,6 +17,8 @@ Pictures: `node scripts/store-shots.mjs photo.jpg` makes `iphone/` (1320×2868) 
 | Copyright | 2026 CloudxLab Inc. |
 | Support email | reachus@cloudxlab.com |
 | Website | https://promptercamera.com |
+| Support page | https://promptercamera.com/support.html |
+| Release | As with Folio: live as soon as it is approved, in every country except mainland China |
 | Privacy policy | https://promptercamera.com/privacy.html |
 
 ### Description (4000)
@@ -78,6 +80,10 @@ Look into the lens and never lose your place. The script follows your voice whil
 No account is needed. Tap Start camera and allow the camera and microphone. A sample script is already on the screen.
 1. Tap the red button and read the script aloud in English. The script follows your words. Speech recognition runs on the device with a model included in the app, so it also works in airplane mode.
 2. Tap the button again to stop. Open Takes, choose the take and tap Save to Photos.
+WHAT IT IS FOR: people who record themselves (teachers, video creators, presenters) read a script beside the lens and look at the viewer.
+SERVICES: none. No server, account, analytics, ads or AI service. Speech recognition is Vosk, with its English model inside the app.
+REGIONS: the app works the same everywhere. Following your words is for English; the other two modes work in any language.
+OPTIONAL HARDWARE: Bluetooth remotes and external microphones are supported but not needed.
 Nothing is uploaded, and the app has no purchases.
 ```
 

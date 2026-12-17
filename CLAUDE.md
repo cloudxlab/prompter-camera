@@ -20,6 +20,7 @@ Run `npm test` before calling a change to behaviour done.
 - `CNAME`: the custom domain for GitHub Pages. Don't delete it, or the site leaves promptercamera.com.
 - `fonts/`: the script and interface fonts with their licences, so nothing loads from Google. Both apps copy this folder too.
 - `privacy.html`: the privacy page, linked from About and needed by the stores. Keep it true: change it with any change to what is stored, sent or asked for.
+- `support.html`: common questions and the support address. The App Store's support link.
 - `scripts/icon.svg`: the icon's source. `node scripts/icons.mjs` draws the iPhone icon; Android's is `ic_foreground.xml`, the same drawing.
 - `test/talk.wav`: the microphone input for the test. It reads the sample script.
 

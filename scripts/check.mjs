@@ -13,7 +13,7 @@ else {
 try { new Function(readFileSync(new URL('sw.js', root), 'utf8')); } catch (e) { bad.push('sw.js: ' + e.message); }
 const fonts = [...readFileSync(new URL('fonts/fonts.css', root), 'utf8').matchAll(/url\(([^)]+)\)/g)].map(m => 'fonts/' + m[1]);
 if (/fonts\.g(oogleapis|static)/.test(html)) bad.push('fonts must come from fonts/, not from Google');
-for (const f of ['vosk.js', 'model.bin', 'manifest.json', 'icon-192.png', 'icon-512.png', 'privacy.html', 'fonts/fonts.css', ...fonts]) {
+for (const f of ['vosk.js', 'model.bin', 'manifest.json', 'icon-192.png', 'icon-512.png', 'privacy.html', 'support.html', 'fonts/fonts.css', ...fonts]) {
   try { if (statSync(new URL(f, root)).size > 100e6) bad.push(f + ' is over GitHub’s 100 MB limit'); } catch { bad.push(f + ' is missing'); }
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
