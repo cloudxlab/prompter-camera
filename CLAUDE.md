@@ -20,6 +20,8 @@ Run `npm test` before calling a change to behaviour done.
 - `CNAME`: the custom domain for GitHub Pages. Don't delete it, or the site leaves promptercamera.com.
 - `test/talk.wav`: the microphone input for the test. It reads the sample script.
 
+- `android/`, `ios/`: thin native apps around the same files (see below).
+
 Everything at the root is served publicly by Pages, this file included. Never commit secrets, recordings or private scripts.
 
 ## Inside the script in index.html
@@ -65,6 +67,16 @@ How it works:
 - A new remote action needs an entry in `ACT` (label) and `act` (function). A new voice command needs `CMD`, the list in `asr.grammar()`, and the help list in the Voice panel.
 - Changing `SAMPLE` breaks the match with `test/talk.wav`. Update both, and the word positions in `test/e2e.mjs`.
 
+## The native apps
+
+`com.promptercamera.app`, set up like `../Folio`: a web view that loads the app's own copy of `index.html`, `vosk.js` and `model.bin`, copied at build time. Debug builds install beside the store app as `.dev`. Not in any store yet.
+
+- Android: `cd android && ./gradlew assembleDebug`. Needs `local.properties` with `sdk.dir`. Page address: `https://appassets.androidplatform.net/assets/web/index.html`.
+- iPhone: `cd ios && xcodegen generate`, then build in Xcode. Page address: `prompter://app/index.html`. `PROMPTER_TEST_JS` runs JavaScript after the page loads, with a pretend camera in the simulator.
+- `native` in `index.html` is the bridge, null on the website. It saves a video in 3 MB pieces (`begin`, `chunk`, `end`). Elements with class `web` are hidden in the apps: the Stripe link is, because of the stores' payment rules.
+- To install on an iPhone: `xcodebuild -project Prompter.xcodeproj -scheme Prompter -destination "id=<UDID>" -allowProvisioningUpdates build`, then `xcrun devicectl device install app`. The phone must be unlocked to launch it.
+- The owner tried the debug apps on a Pixel 10 and an iPhone SE (iPhone12,8) on 2026-12-16 and reported that they work fine. No details by feature were given, so don't assume the RT02, external microphones or long takes were covered in the apps.
+
 ## Testing on real phones
 
 - Android over USB: `adb reverse tcp:8123 tcp:8123`, run `npm start`, then open http://localhost:8123 in Chrome on the phone. Localhost counts as secure, so the camera works. Debug from `chrome://inspect`.
@@ -79,7 +91,7 @@ How it works:
 
 ## Confirmed on a real phone
 
-Reported by the owner on 2026-12-16, on a Pixel 10 (Android). Nothing has been confirmed on an iPhone.
+Reported by the owner on 2026-12-16. The website also works on an iPhone (model and features not given). These were on the website on a Pixel 10:
 
 - Ulanzi RT02 Bluetooth remote. It is a game controller (its buttons show as "Game 1", "Game 3"), so it depends on `readPads()`. Before that existed, its buttons set off Chrome's own controls instead of reaching the app
 - DJI Mic Mini. Not recorded: whether by USB receiver or Bluetooth

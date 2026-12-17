@@ -49,7 +49,7 @@ button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-o
 /* #menu stays where it is, on top of the panel, so the panel keeps its bottom edge clear. In landscape the panel sits beside the deck. */
 #panel{position:fixed;inset:0;background:var(--deck);z-index:9;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(62px + env(safe-area-inset-bottom))}#panel>*{width:100%;max-width:592px;margin-inline:auto}#panel #toast{bottom:calc(74px + env(safe-area-inset-bottom));width:max-content;max-width:92%;margin:0}
 @media(orientation:landscape) and (max-height:520px){#panel{right:236px;padding-bottom:0;padding-left:env(safe-area-inset-left)}#panel #toast{bottom:16px}}
-#bar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px}#panel #bar h2{margin:0}
+.native .web{display:none!important}#bar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px}#panel #bar h2{margin:0}
 #panel section{flex:1;overflow:auto;padding:8px 16px 24px;-webkit-overflow-scrolling:touch}
 #panel h2{font-size:28px;line-height:1.05;margin:8px 0;font-weight:600}#panel h3{font-size:19px;margin:22px 0 6px;font-weight:600}#panel p{margin:0 0 12px;color:var(--dim);max-width:60ch}
 label{display:block;margin:0 0 14px}label output{float:right;font-weight:600}
@@ -128,12 +128,16 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <div class="btns"><button id="mtest">Test all microphones</button></div><div id="mres" role="status"></div>
 <h3>About</h3>
 <p>Prompter camera is made by Sandeep Giri <span style="white-space:nowrap">(<a class="l" id="dev" href="https://girisandeep.com/" target="_blank" rel="noopener">girisandeep.com</a>).</span></p>
-<p>It is free. If it helps you, you can give any amount to support its developer. Payment opens in a new tab, handled by Stripe for CloudxLab, Inc.</p>
-<div class="btns"><a class="a go" id="give" href="https://buy.stripe.com/14A4gAaWF4jz9yP2BP73G02" target="_blank" rel="noopener">Support this app</a></div></section>
+<p class="web">It is free. If it helps you, you can give any amount to support its developer. Payment opens in a new tab, handled by Stripe for CloudxLab, Inc.</p>
+<div class="btns web"><a class="a go" id="give" href="https://buy.stripe.com/14A4gAaWF4jz9yP2BP73G02" target="_blank" rel="noopener">Support this app</a></div></section>
 </aside>
 <script>
 {
 const $=id=>document.getElementById(id),R=document.body,now=()=>performance.now();
+// Set only inside the iPhone and Android apps, which load this same page. Each call answers '' or an error message.
+const native=window.AndroidBridge?{name:'your gallery',begin:(n,m)=>AndroidBridge.begin(n,m),chunk:b=>AndroidBridge.chunk(b),end:()=>AndroidBridge.end()}
+ :window.webkit?.messageHandlers?.prompter?(f=>({name:'Photos',begin:(n,m)=>f({do:'begin',name:n,mime:m}),chunk:b=>f({do:'chunk',data:b}),end:()=>f({do:'end'})}))(m=>webkit.messageHandlers.prompter.postMessage(m)):null;
+if(native)R.classList.add('native');
 const FONTS={clear:['Clear','"Atkinson Hyperlegible",Arial,sans-serif',700],rounded:['Rounded','Lexend,Verdana,sans-serif',500],condensed:['Condensed','"Barlow Semi Condensed","Arial Narrow",sans-serif',600],serif:['Serif','"Source Serif 4",Georgia,serif',600]};
 const COLS={white:['White','#fff'],yellow:['Yellow','#ffe94a'],green:['Light green','#9dffb0']};
 const ACT={rec:'Record or stop recording',toggle:'Play or pause',faster:'Faster',slower:'Slower',bigger:'Bigger text',smaller:'Smaller text',fontnext:'Next typeface',back:'Back 3 lines',fwd:'Forward 3 lines',prev:'Previous section',next:'Next section',top:'Back to the top',cam:'Switch camera'};
@@ -418,11 +422,11 @@ const snd={ctx:null,src:null,node:null,talk:false,floor:.004,last:0,sound:0,warn
 const asr={model:null,rec:null,ready:false,busy:false,err:'',last:'',rate:0,
  want:()=>S.follow||S.cmd,
  msg(){return this.err||(this.busy?'Voice files are still loading. Scrolling at a steady speed.':'Voice follow isn’t ready. Scrolling at a steady speed.')},
- ui(){$('getv').hidden=!!this.model||this.busy;$('vstate').textContent=this.err||(this.ready?(snd.ctx?'Ready. Listening happens on this phone and your voice is not sent anywhere.':'Ready. Start the camera to begin listening.'):this.busy?this.prog||'Loading voice files…':this.model?'Voice files are on this phone. '+(this.want()?'Start the camera to begin listening.':'Choose Follow my words or Listen for commands to use them.'):'Following words and commands need a one-time 41 MB download, best on Wi-Fi. Listening happens on this phone and your voice is not sent anywhere.')},
+ ui(){$('getv').hidden=!!this.model||this.busy||!!native;$('vstate').textContent=this.err||(this.ready?(snd.ctx?'Ready. Listening happens on this phone and your voice is not sent anywhere.':'Ready. Start the camera to begin listening.'):this.busy?this.prog||'Loading voice files…':this.model?'Voice files are on this phone. '+(this.want()?'Start the camera to begin listening.':'Choose Follow my words or Listen for commands to use them.'):native?'Voice files are in the app. They load when the camera starts. Your voice is not sent anywhere.':'Following words and commands need a one-time 41 MB download, best on Wi-Fi. Listening happens on this phone and your voice is not sent anywhere.')},
  async sync(){if(this.want()&&!this.model)await this.load();this.build()},
  async load(){if(this.busy||this.model)return;this.busy=true;this.err='';this.ui();
   try{if(!window.Vosk)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='vosk.js';s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
-   let had=false;try{had=!!await caches.match('model.bin')}catch{}
+   let had=!!native;if(!had)try{had=!!await caches.match('model.bin')}catch{}
    if(!had){toast('Downloading voice files, 41 MB, one time only');const r=await fetch('model.bin');if(!r.ok)throw Error('load');const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;this.prog='Downloading voice files: '+Math.min(99,Math.round(n/41184862*100))+'%';this.ui()}
     try{(await caches.open('prompter-voice')).put('model.bin',new Response(new Blob(parts),{headers:{'content-type':'application/octet-stream'}}))}catch{}}
    this.prog='Unpacking voice files. This can take a minute the first time.';this.ui();
@@ -538,9 +542,19 @@ async function show(id){let t=mem[id],parts=t?.parts;if(!t){t=await tx('takes','
  const type=(t.mime||parts[0].type||'video/mp4').split(';')[0],d=new Date(id),p=n=>String(n).padStart(2,'0');
  openT={id,file:new File(parts,(t.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Take')+' '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+(type.includes('webm')?'.webm':'.mp4'),{type})};
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(openT.file);$('pv').src=url;$('tname').textContent=t.title;$('dl').href=url;$('dl').download=openT.file.name;$('tdel').textContent='Delete';
- let can=false;try{can=navigator.canShare?.({files:[openT.file]})}catch{}$('share').hidden=!can;
+ let can=false;try{can=navigator.canShare?.({files:[openT.file]})}catch{}$('share').hidden=!can||!!native;if(native)$('dl').textContent='Save to '+native.name;
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;$('thow').textContent=ios?'Press Save or share, then Save Video, to put it in Photos.':'Download puts it in your Downloads folder, where your gallery app can open it. Sharing may refuse long videos.';
+ if(native)$('thow').textContent='Takes stay in this app until you delete them. Save the good ones to '+native.name+'.';
  $('list').hidden=true;$('one').hidden=false}
+// The apps write the video to the phone's own library, a piece at a time so that long takes fit in memory.
+let saving=false;
+async function saveNative(){if(saving||!openT)return;saving=true;const f=openT.file,b=$('dl'),say=t=>{b.textContent=t},ok=e=>{if(e)throw Error(e)};
+ try{ok(await native.begin(f.name,f.type));const N=3<<20;for(let i=0;i<f.size;i+=N){say('Saving '+Math.round(i/f.size*100)+'%');
+   ok(await native.chunk(await new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>n(Error('That take could not be read.'));r.readAsDataURL(f.slice(i,i+N))})))}
+  ok(await native.end());toast('Saved to '+native.name)}
+ catch(e){toast('The video wasn’t saved. '+(e.message||'Try again.'))}
+ saving=false;say('Save to '+native.name)}
+$('dl').addEventListener('click',e=>{if(native){e.preventDefault();saveNative()}});
 async function drop(id){delete mem[id];await tx('chunks','readwrite',s=>s.delete(span(id)));await tx('takes','readwrite',s=>s.delete(id));openT=null;$('pv').removeAttribute('src');drawTakes()}
 $('backT').onclick=()=>{$('pv').pause();drawTakes()};
 $('share').onclick=()=>navigator.share({files:[openT.file]}).catch(e=>{if(e.name!=='AbortError')toast('Sharing refused this video. Use Download instead.')});
@@ -557,7 +571,7 @@ sg.addEventListener('wheel',e=>{e.preventDefault();move(y+e.deltaY)},{passive:fa
 const ro=new ResizeObserver(()=>measure(true));ro.observe(sg);
 document.fonts?.ready.then(()=>measure(true));document.fonts?.addEventListener?.('loadingdone',()=>measure(true));
 addEventListener('pagehide',local);navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!native&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 drawKeys();look();script();state();asr.ui();
 
 }
