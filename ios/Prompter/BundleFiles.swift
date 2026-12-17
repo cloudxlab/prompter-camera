@@ -6,10 +6,10 @@ final class BundleFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "prompter"
     static let origin = "prompter://app"
     private static let types = ["index.html": "text/html; charset=utf-8", "vosk.js": "text/javascript; charset=utf-8",
-                                "model.bin": "application/octet-stream", "icon-192.png": "image/png"]
+                                "model.bin": "application/octet-stream", "icon-192.png": "image/png", "fonts.css": "text/css; charset=utf-8"]
 
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url, let type = Self.types[url.lastPathComponent],
+        guard let url = task.request.url, let type = url.pathExtension == "woff2" ? "font/woff2" : Self.types[url.lastPathComponent],
               let file = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
               let data = try? Data(contentsOf: file, options: .alwaysMapped) else {
             task.didFailWithError(URLError(.fileDoesNotExist))

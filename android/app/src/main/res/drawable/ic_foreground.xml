@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/icon.svg, made smaller so that round and other masks don't cut it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.16" android:scaleY="0.16" android:translateX="13.04" android:translateY="13.04">
+        <path android:strokeColor="#ffffff" android:strokeWidth="26" android:strokeLineCap="round"
+            android:pathData="M139,127.5h235M159,172.5h195M194,217.5h125" />
+        <path android:fillColor="#ff3b41" android:pathData="M75,157l28,15.5 -28,15.5z" />
+        <path android:strokeColor="#ffffff" android:strokeWidth="13"
+            android:pathData="M202.5,340a53.5,53.5 0,1 1,107 0a53.5,53.5 0,1 1,-107 0z" />
+        <path android:fillColor="#ff3b41"
+            android:pathData="M219,340a37,37 0,1 1,74 0a37,37 0,1 1,-74 0z" />
+    </group>
+</vector>

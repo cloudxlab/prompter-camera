@@ -10,11 +10,11 @@ abstract class CopyWeb : DefaultTask() {
     @TaskAction fun run() {
         val dir = out.get().asFile.resolve("web")
         dir.deleteRecursively(); dir.mkdirs()
-        from.files.forEach { it.copyTo(dir.resolve(it.name)) }
+        from.files.forEach { it.copyTo(dir.resolve(if (it.parentFile.name == "fonts") "fonts/${it.name}" else it.name)) }
     }
 }
 val copyWeb = tasks.register<CopyWeb>("copyWeb") {
-    from.from(webFiles.map { rootProject.file("../$it") })
+    from.from(webFiles.map { rootProject.file("../$it") }, rootProject.fileTree("../fonts"))
     out.set(layout.buildDirectory.dir("web-assets"))
 }
 androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyWeb, CopyWeb::out) } }

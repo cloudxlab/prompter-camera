@@ -29,6 +29,8 @@ There is no build step. Pushing to `main` updates GitHub Pages. Push with git or
 
 Speech recognition: [vosk-browser](https://github.com/ccoreilly/vosk-browser) 0.0.8 and the [vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) model, both Apache License 2.0.
 
+Fonts: Atkinson Hyperlegible, Barlow Semi Condensed, Lexend and Source Serif 4, under the SIL Open Font License 1.1. The licences are in `fonts/`.
+
 ## About
 
 Made by Sandeep Giri ([girisandeep.com](https://girisandeep.com/)).

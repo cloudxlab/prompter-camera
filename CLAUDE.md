@@ -18,6 +18,9 @@ Run `npm test` before calling a change to behaviour done.
 - `vosk.js`: vosk-browser 0.0.8, vendored. Do not edit or reformat; it is 5.8 MB, so do not read it whole.
 - `model.bin`: the Vosk model vosk-model-small-en-us-0.15, a .tar.gz renamed so that hosts don't add a Content-Encoding header. 41 MB.
 - `CNAME`: the custom domain for GitHub Pages. Don't delete it, or the site leaves promptercamera.com.
+- `fonts/`: the script and interface fonts with their licences, so nothing loads from Google. Both apps copy this folder too.
+- `privacy.html`: the privacy page, linked from About and needed by the stores. Keep it true: change it with any change to what is stored, sent or asked for.
+- `scripts/icon.svg`: the icon's source. `node scripts/icons.mjs` draws the iPhone icon; Android's is `ic_foreground.xml`, the same drawing.
 - `test/talk.wav`: the microphone input for the test. It reads the sample script.
 
 - `android/`, `ios/`: thin native apps around the same files (see below).
@@ -69,7 +72,7 @@ How it works:
 
 ## The native apps
 
-`com.promptercamera.app`, set up like `../Folio`: a web view that loads the app's own copy of `index.html`, `vosk.js` and `model.bin`, copied at build time. Debug builds install beside the store app as `.dev`. Not in any store yet.
+`com.promptercamera.app`, set up like `../Folio`: a web view that loads the app's own copy of `index.html`, `vosk.js` and `model.bin`, copied at build time. Debug builds install beside the store app as `.dev`. Not in any store yet. The developer name in both stores is CloudxLab Inc., and `privacy.html` must match it.
 
 - Android: `cd android && ./gradlew assembleDebug`. Needs `local.properties` with `sdk.dir`. Page address: `https://appassets.androidplatform.net/assets/web/index.html`.
 - iPhone: `cd ios && xcodegen generate`, then build in Xcode. Page address: `prompter://app/index.html`. `PROMPTER_TEST_JS` runs JavaScript after the page loads, with a pretend camera in the simulator.

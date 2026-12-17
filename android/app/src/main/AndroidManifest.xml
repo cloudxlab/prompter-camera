@@ -15,6 +15,8 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/App"
         android:allowBackup="false">
+        <!-- The web view must not send usage statistics to Google: the privacy page says nothing is collected -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <!-- Turning the phone must not restart the page: that would end a take -->
         <activity
             android:name=".MainActivity"

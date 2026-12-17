@@ -19,6 +19,8 @@ targets:
       - {path: ../vosk.js, buildPhase: resources}
       - {path: ../model.bin, buildPhase: resources}
       - {path: ../icon-192.png, buildPhase: resources}
+      # Copied without the folder: BundleFiles finds every file by its name
+      - {path: ../fonts, buildPhase: resources}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.promptercamera.app
