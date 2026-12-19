@@ -6,7 +6,7 @@ import {chromium} from 'playwright';
 import {serve} from './serve.mjs';
 
 const photo = process.argv[2] ? `data:image/${/png$/i.test(process.argv[2]) ? 'png' : 'jpeg'};base64,` + readFileSync(process.argv[2]).toString('base64') : '';
-const SIZES = {iphone: {width: 440, height: 956}, android: {width: 360, height: 720}};
+const SIZES = {iphone: {width: 402, height: 874}, android: {width: 360, height: 720}};
 const docs = {
   a: {title: 'Welcome to my channel', text: '# Opening\nHi, and welcome back. Today I want to show you the simplest way to look into the lens and still remember every word.\nYou read the script here, right beside the camera, so your eyes stay on the person watching.\n# Why it works\nThe words move as you speak. Slow down, and they slow down. Stop to think, and they wait for you.'},
   b: {title: 'Product launch, short version', text: 'After a year of work, it is finally here.'},

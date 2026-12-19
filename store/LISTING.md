@@ -2,7 +2,7 @@
 
 Text for both stores. Approved by the owner on 2026-12-17. Keep the privacy answers in step with `privacy.html`.
 
-Pictures: `node scripts/store-shots.mjs photo.jpg` makes `iphone/` (1320×2868) and `android/` (1080×2160). `feature.png` is Google Play's banner, and its icon is `../icon-512.png`.
+Pictures: `node scripts/store-shots.mjs photo.jpg` makes `iphone/` (1206×2622, the 6.3" size App Store Connect asks for) and `android/` (1080×2160). `feature.png` is Google Play's banner, and its icon is `../icon-512.png`.
 
 ## Both stores
 
