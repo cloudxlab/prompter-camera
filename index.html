@@ -30,7 +30,8 @@ button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--say);outline-o
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(50vw,40vh);font-weight:700;background:#0009;pointer-events:none}
 #toast{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);background:#fff;color:#000;border-radius:8px;padding:8px 16px;font-size:18px;font-weight:600;width:max-content;max-width:92%;text-align:center;z-index:20}#toast button{background:#000;margin-left:10px}
 #gate{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 40px;z-index:5}
-#gate h1{font-size:44px;line-height:1.05;margin:0 0 12px;font-weight:600}#gate p{margin:0 0 20px;color:var(--dim);max-width:34em}#gate button{background:var(--tally);color:#000;font-weight:700;font-size:20px;min-height:58px;max-width:420px}
+#gate h1{font-size:44px;line-height:1.05;margin:0 0 12px;font-weight:600}#gate p{margin:0 0 20px;color:var(--dim);max-width:34em}#getapp{display:flex;align-items:center;gap:4px;margin:0 0 12px}#getapp a{flex:1}#gate #noapp{background:none;color:var(--dim);font-weight:400;font-size:24px;min-height:44px;width:44px;padding:0}
+#gate button{background:var(--tally);color:#000;font-weight:700;font-size:20px;min-height:58px;max-width:420px}
 #deck{background:var(--deck);padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
 #stat{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums;font-size:16px;height:24px}
 #rt{font-weight:700;min-width:48px}.rec #rt{color:var(--tally)}
@@ -71,7 +72,7 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <div id="stage" aria-label="Script. Tap to scroll or stop, drag to move."><div id="shade"></div><div id="text"></div><div id="line"></div><div id="heard"></div></div>
 <div id="grip" role="slider" tabindex="0" aria-label="Script area height" aria-valuemin="20" aria-valuemax="100"></div>
 <div id="vload" role="status" hidden></div><div id="count" hidden></div><div id="toast" role="status" hidden></div>
-<div id="gate"><h1>Prompter camera</h1><p id="gmsg">Your script sits over the camera, close to the lens. It is never part of the recording. Videos stay on this phone until you save or share them.</p><button id="open">Start camera</button></div>
+<div id="gate"><h1>Prompter camera</h1><p id="gmsg">Your script sits over the camera, close to the lens. It is never part of the recording. Videos stay on this phone until you save or share them.</p><p id="getapp" hidden><a class="l" href="https://apps.apple.com/app/id6848540380" target="_blank" rel="noopener">Get the iPhone app on the App Store</a><button id="noapp" aria-label="Hide the App Store link">×</button></p><button id="open">Start camera</button></div>
 </main>
 <footer id="deck">
 <div id="stat"><span id="rt">0:00</span><div id="lev" aria-label="Microphone level"><b></b></div><span id="clock"></span></div>
@@ -131,7 +132,9 @@ dl{margin:0}dt{font-weight:600;color:var(--say)}dd{margin:0 0 10px}
 <p>Prompter camera is made by Sandeep Giri <span style="white-space:nowrap">(<a class="l" id="dev" href="https://girisandeep.com/" target="_blank" rel="noopener">girisandeep.com</a>).</span></p>
 <p>Your scripts and videos stay on this phone. <a class="l" href="https://promptercamera.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
 <p>Questions or problems? <a class="l" href="https://promptercamera.com/support.html" target="_blank" rel="noopener">Support</a></p>
-<p class="web">It is free. If it helps you, you can give any amount to support its developer. Payment opens in a new tab, handled by Stripe for CloudxLab, Inc.</p>
+<p>It is free, and it will stay free: no ads, no account and nothing to buy.</p>
+<p class="web">Also on the <a class="l" href="https://apps.apple.com/app/id6848540380" target="_blank" rel="noopener">App Store</a> for iPhone.</p>
+<p class="web">If it helps you, you can give any amount to support its developer. Payment opens in a new tab, handled by Stripe for CloudxLab, Inc.</p>
 <div class="btns web"><a class="a go" id="give" href="https://buy.stripe.com/14A4gAaWF4jz9yP2BP73G02" target="_blank" rel="noopener">Support this app</a></div></section>
 </aside>
 <script>
@@ -507,6 +510,8 @@ async function openCam(){if(opening||recOn())return;opening=true;
  catch(e){stream=null;$('gmsg').textContent=CAMERR[e.name]||'The camera didn’t start. Try again.';$('gate').hidden=false;$('rec').disabled=true}
  opening=false;look();if(stream)pickMic()}
 $('open').onclick=()=>openCam();
+// On the website on an iPhone, the start screen offers the App Store app until it is closed. Never in the apps, and gone once the camera starts.
+$('getapp').hidden=!!native||!!S.noapp||!/iPhone|iPod/.test(navigator.userAgent);$('noapp').onclick=()=>{$('getapp').hidden=true;set('noapp',true)};
 function flipCam(){if(recOn()){toast('Switch cameras between takes');return}set('facing',S.facing==='user'?'environment':'user');openCam()}
 $('flipcam').onclick=flipCam;
 /* takes: every second is written to storage as it is recorded */
